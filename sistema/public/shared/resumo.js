@@ -25,14 +25,17 @@
     return `${n} escala${n > 1 ? 's' : ''} em ${lista}`;
   }
 
+  // destaque "Taxa total ida e volta": a taxa é da viagem toda (Azul, Interline só mostram no fim), sai numa linha separada
+  const taxaJunta = (op) => op.taxa && /taxa total ida e volta/i.test(op.destaque || '');
+
   function opcao(o, op, comValor) {
     const t = o.trechos[op.trecho], prog = O.site(op.site).programa;
-    const vm = prog ? O.valorMilhaPadrao(prog) : 0;
-    const valor = (milhas) => brl(Math.round(milhas * vm / 1e4) + (op.taxa || 0));
+    const vm = prog ? O.valorMilhaPadrao(prog) : 0, junta = taxaJunta(op), taxa = junta ? 0 : op.taxa || 0;
+    const valor = (milhas) => brl(Math.round(milhas * vm / 1e4) + taxa);
     const cia = [op.cia && op.cia !== op.site ? op.cia : '', op.voo].filter(Boolean).join(' · ');
     const linhas = ['', `${KVProp.nomeTrecho(o, op.trecho, true)}:`];
     if (cia) linhas.push(`(${cia})`);
-    if (op.destaque) linhas.push(`- ${op.destaque}`);
+    if (op.destaque && !junta) linhas.push(`- ${op.destaque}`);
     const depois = diasDepois(op.chega);
     linhas.push(`- ${dataLonga(op.data)}`, `- ${op.sai} - ${lugar(op.de || t.de)}`,
       `- ${op.chega.replace(/ \+\d$/, '')} - ${lugar(op.para || t.para)}${depois ? ` (chegando no dia ${somaDias(op.data, depois)})` : ''}`,
@@ -42,7 +45,7 @@
     if (op.mala_mao != null) linhas.push(`- Mala de mão: ${op.mala_mao ? 'Inclusa' : 'Não Inclusa'}`);
     if (op.bagagem) linhas.push(`- Mala Despachada: ${op.bagagem}`);
     const comMala = op.milhas_mala && op.milhas_mala !== op.milhas;
-    linhas.push(`Quantidade de Milhas: ${O.fmt.pts(op.milhas)}${comMala ? ` ou ${O.fmt.pts(op.milhas_mala)} com mala` : ''}${op.taxa ? ` + ${brl(op.taxa)}` : ''}`);
+    linhas.push(`Quantidade de Milhas: ${O.fmt.pts(op.milhas)}${comMala ? ` ou ${O.fmt.pts(op.milhas_mala)} com mala` : ''}${taxa ? ` + ${brl(taxa)}` : ''}`);
     if (comValor && vm) linhas.push(`Valor: ${valor(op.milhas)}${comMala ? ` ou ${valor(op.milhas_mala)} com mala` : ''}`);
     if (op.obs) linhas.push(op.obs);
     return linhas;
@@ -80,6 +83,7 @@
       linhas.push('', `*${nomeSite(s)}*`);
       pontos.filter((x) => x.site === s).sort((a, b) => a.trecho - b.trecho || a.data.localeCompare(b.data) || a.sai.localeCompare(b.sai))
         .forEach((op) => linhas.push(...opcao(o, op, comValor)));
+      pontos.filter((x) => x.site === s && taxaJunta(x)).forEach((x) => linhas.push('', `Taxa total ida e volta: ${brl(x.taxa)}`));
       linhas.push('', DIVISA);
     });
     const sky = skyscanner(o);
