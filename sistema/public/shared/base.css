@@ -301,7 +301,7 @@ button.tr:hover .troca { background: var(--surface-3); color: var(--text); }
 .cartao-ref.cheio .tr .troca { background: rgb(0 0 0 / .1); color: var(--orange-ink); }
 .sitio { display: inline-flex; align-items: center; gap: 6px; }
 .sitio::before { content: ''; width: 8px; height: 8px; border-radius: 3px; background: var(--c, var(--text-3)); flex: none; }
-.sitio[data-s="Smiles"] { --c: #F08A24; } .sitio[data-s="Latam"] { --c: #D1365B; } .sitio[data-s="TudoAzul"] { --c: #2F7FE0; } .sitio[data-s="Interline"] { --c: #69A7F0; } .sitio[data-s="Skyscanner"] { --c: #3CCB8B; }
+.sitio[data-s="Smiles"] { --c: #F08A24; } .sitio[data-s="Latam"] { --c: #D1365B; } .sitio[data-s="TudoAzul"] { --c: #2F7FE0; } .sitio[data-s="Interline"] { --c: #69A7F0; } .sitio[data-s="Skyscanner"] { --c: #3CCB8B; } .sitio[data-s="Consolidadora"] { --c: #1A8BA6; }
 .cartao-ref.cheio .sitio::before { background: var(--orange-ink); }
 /* barra de ação presa embaixo (no celular fica acima do menu) */
 .barra-acao { position: sticky; bottom: 16px; z-index: 15; display: flex; align-items: center; gap: 10px 12px; flex-wrap: wrap; margin-top: 28px; padding: 12px 12px 12px 20px; border-radius: 22px; background: var(--surface-2); box-shadow: var(--shadow-pop); }

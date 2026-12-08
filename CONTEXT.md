@@ -143,7 +143,8 @@ Em que ponto do caminho o orçamento está. São 8 etapas (decidido em 2026-10-1
 _Evitar_: status, fase
 
 **Site** *(vault)*:
-Onde a opção foi encontrada: Smiles, Latam, TudoAzul, Interline, Skyscanner (dinheiro).
+Onde a opção foi encontrada: Smiles, Latam, TudoAzul, Interline (pontos), Consolidadora e Skyscanner (dinheiro).
+A **consolidadora** vende a passagem em reais: é um voo de verdade do trecho, que entra nas combinações e no resumo, e anota qual consolidadora foi (Rextur, Flytour…). O Skyscanner é só referência de preço (o teto), não entra como voo vendido. (Decidido com a Vi em 2026-12-08.)
 
 **Taxa** *(vault)*:
 Taxa de embarque. É paga em dinheiro mesmo quando a passagem sai em pontos.

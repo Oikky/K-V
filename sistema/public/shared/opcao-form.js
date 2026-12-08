@@ -7,6 +7,8 @@
   const O = KVOrc, esc = O.esc;
   const DESTAQUES = ['‼️Opção mais barata‼️', '‼️Opção a noite‼️', '‼️Outra opção de volta‼️', '‼️Volta indisponível em milhas‼️', '‼️Voo indisponível‼️', '‼️Taxa total ida e volta‼️'];
   const CABINES = ['Econômica', 'Premium Economy', 'Executiva', 'Primeira classe'];
+  // só sugestões; dá pra escrever qualquer nome
+  const CONSOLIDADORAS = ['Rextur Advance', 'Flytour', 'Confiança', 'Esferatur'];
   const CIAS = ['Latam', 'GOL', 'Azul', 'TAP', 'KLM', 'Air France', 'Iberia', 'American', 'Delta', 'United', 'Copa', 'Avianca'];
   const eDinheiro = (s) => O.site(s).forma === 'dinheiro';
   const campo = (id, rotulo, html, cls = '') => `<div class="campo ${cls}"><label for="${id}">${rotulo}</label>${html}</div>`;
@@ -18,8 +20,9 @@
     const escalas = r.escalasOnde || [];
     const depoisDe = (n) => { const d = new Date(dia + 'T12:00:00'); d.setDate(d.getDate() + n); return O.dataCurta(O.isoDia(d)); };
     return `<h3 class="form-grupo">Voo</h3>
-      <div class="duas">${campo('f-site', 'Site', `<select id="f-site" data-f="site">${O.sites.filter((x) => x.id !== 'Skyscanner' || x.id === s).map((x) => `<option ${x.id === s ? 'selected' : ''}>${x.id}</option>`).join('')}</select>`)}
+      <div class="duas">${campo('f-site', 'Site', `<select id="f-site" data-f="site">${[['Milhas', 'pontos'], ['Dinheiro', 'dinheiro']].map(([g, f]) => `<optgroup label="${g}">${O.sites.filter((x) => x.forma === f && (x.id !== 'Skyscanner' || x.id === s)).map((x) => `<option ${x.id === s ? 'selected' : ''}>${x.id}</option>`).join('')}</optgroup>`).join('')}</select>`)}
         ${campo('f-data', 'Dia', entrada('data', 'type="date"', dia))}</div>
+      ${s === 'Consolidadora' ? `${campo('f-consolidadora', 'Qual consolidadora', entrada('consolidadora', 'placeholder="Rextur, Flytour…" list="l-cons" autocomplete="off"', r.consolidadora))}<datalist id="l-cons">${CONSOLIDADORAS.map((c) => `<option value="${c}">`).join('')}</datalist>` : ''}
       <div class="duas">${campo('f-cia', 'Companhia aérea', entrada('cia', 'placeholder="Latam, GOL, Azul…" list="l-cias" autocomplete="off"', r.cia))}${campo('f-voo', 'Voo', entrada('voo', 'placeholder="LA 8084"', r.voo))}</div>
       <datalist id="l-cias">${CIAS.map((c) => `<option value="${c}">`).join('')}</datalist>
       <div class="duas">${campo('f-de', 'Sai de', entrada('de', `placeholder="${esc(lugarEscala(t.de))}"`, r.de || lugarEscala(t.de)))}${campo('f-para', 'Chega em', entrada('para', `placeholder="${esc(lugarEscala(t.para))}"`, r.para || lugarEscala(t.para)))}</div>
@@ -36,7 +39,7 @@
       <div class="duas">${campo('f-mao', 'Mala de mão', `<select id="f-mao" data-f="malaMao">${[['1', 'Inclusa'], ['0', 'Não inclusa'], ['', 'Não sei']].map(([v, n]) => `<option value="${v}" ${String(r.malaMao ?? '1') === v ? 'selected' : ''}>${n}</option>`).join('')}</select>`)}
         ${campo('f-bagagem', 'Mala despachada', `<select id="f-bagagem" data-f="bagagem">${[0, 1, 2, 3].map((n) => `<option value="${n}" ${+(r.bagagem || 0) === n ? 'selected' : ''}>${n ? `${n} inclusa${n > 1 ? 's' : ''}` : 'Não inclusa'}</option>`).join('')}</select>`)}</div>
       <h3 class="form-grupo">Valores, por pessoa</h3>
-      ${din ? campo('f-preco', 'Preço em dinheiro', entrada('preco', 'inputmode="decimal" placeholder="R$"', r.preco))
+      ${din ? campo('f-preco', s === 'Consolidadora' ? 'Preço, com taxas' : 'Preço em dinheiro', entrada('preco', 'inputmode="decimal" placeholder="R$"', r.preco))
         : `<div class="duas">${campo('f-milhas', 'Milhas', entrada('milhas', 'inputmode="numeric" placeholder="45.000"', r.milhas))}${campo('f-taxa', 'Taxa <span class="opc">pode pôr depois</span>', entrada('taxa', 'inputmode="decimal" placeholder="R$"', r.taxa))}</div>
         ${campo('f-mmala', 'Milhas com mala despachada', entrada('milhasMala', 'inputmode="numeric" placeholder="Se o site cobra a mala à parte"', r.milhasMala))}`}
       <h3 class="form-grupo">Anotações</h3>
@@ -84,7 +87,8 @@
       de: de && de !== lugarEscala(t.de) ? de : null, para: para && para !== lugarEscala(t.para) ? para : null,
       cabine: v.cabine && v.cabine !== CABINES[0] ? v.cabine : null,
       duracao: tempo(v.duracao) || null, milhasMala: din || !milhasMala ? null : Math.round(milhasMala),
-      malaMao: v.malaMao === '' ? null : v.malaMao === '1', destaque: String(v.destaque || '').trim() || null, obs: String(v.obs || '').trim() } };
+      malaMao: v.malaMao === '' ? null : v.malaMao === '1', destaque: String(v.destaque || '').trim() || null, obs: String(v.obs || '').trim(),
+      consolidadora: v.site === 'Consolidadora' ? String(v.consolidadora || '').trim() || null : null } };
   }
 
   // uma opção já gravada → valores do formulário (pra editar ou duplicar)
@@ -93,7 +97,7 @@
     chega: op.chega.replace(/ \+\d$/, ''), depois: (/ \+(\d)$/.exec(op.chega) || [])[1] || 0, duracao: op.duracao || '',
     escalasOnde: op.escalasOnde || Array.from({ length: op.escalas }, () => ['', '']), bagagem: op.bagagem, malaMao: op.mala_mao == null ? '' : String(op.mala_mao),
     cabine: op.cabine || '', milhas: op.milhas ? O.fmt.pts(op.milhas) : '', taxa: reais(op.taxa), preco: reais(op.preco), milhasMala: op.milhas_mala ? O.fmt.pts(op.milhas_mala) : '',
-    destaque: op.destaque || '', obs: op.obs || '', link: op.link });
+    destaque: op.destaque || '', obs: op.obs || '', link: op.link, consolidadora: op.consolidadora || '' });
 
   // milhas: só número, com o ponto do milhar aparecendo enquanto escreve
   document.addEventListener('input', (e) => {

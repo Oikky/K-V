@@ -91,7 +91,7 @@ export async function abrirOrcamento(env, usuario, id) {
     todos(db, 'SELECT de, para, data, janela, outras_datas, roteiro FROM trechos WHERE orcamento_id = ? ORDER BY ordem', id),
     todos(db, 'SELECT ordem, texto, feito FROM conferencia WHERE orcamento_id = ? ORDER BY ordem', id),
     todos(db, `SELECT id, trecho, site, data, sai, chega, cia, voo, escalas, bagagem, milhas, taxa, preco, link, obs, criada_por,
-                      de, para, duracao, escalas_onde, milhas_mala, mala_mao, destaque, cabine
+                      de, para, duracao, escalas_onde, milhas_mala, mala_mao, destaque, cabine, consolidadora
                FROM opcoes WHERE orcamento_id = ? ORDER BY id`, id),
   ]);
   const base = {

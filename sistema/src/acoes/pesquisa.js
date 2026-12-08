@@ -3,7 +3,7 @@ import { acao, Recusa, ehDono } from '../acoes.js';
 import { pesquisaCria } from './orcamentos.js';
 
 // site → como paga e de qual programa sai a milha (igual a public/shared/orc.js)
-export const SITES = { Smiles: 'smiles', Latam: 'latam', TudoAzul: 'azul', Interline: 'azul', Skyscanner: null };
+export const SITES = { Smiles: 'smiles', Latam: 'latam', TudoAzul: 'azul', Interline: 'azul', Consolidadora: null, Skyscanner: null };
 
 async function orcamento(db, id) {
   const o = Number.isInteger(id) ? await db.prepare('SELECT * FROM orcamentos WHERE id = ?').bind(id).first() : null;
@@ -39,6 +39,7 @@ function detalhes(d) {
   if ('malaMao' in d) x.mala_mao = d.malaMao == null ? null : d.malaMao ? 1 : 0;
   if ('destaque' in d) x.destaque = texto(d.destaque, 120);
   if ('obs' in d) x.obs = texto(d.obs, 1000) || '';
+  if ('consolidadora' in d) x.consolidadora = d.site === 'Consolidadora' ? texto(d.consolidadora, 60) : null;
   return x;
 }
 

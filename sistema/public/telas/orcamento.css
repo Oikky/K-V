@@ -54,7 +54,7 @@
   .op .site { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 700; }
   .op .site::before { content: ''; width: 9px; height: 9px; border-radius: 3px; background: var(--c, var(--text-3)); }
   .op.cheio .site::before { background: var(--orange-ink); }
-  .site[data-s="Smiles"] { --c: #F08A24; } .site[data-s="Latam"] { --c: #D1365B; } .site[data-s="TudoAzul"] { --c: #2F7FE0; } .site[data-s="Interline"] { --c: #69A7F0; } .site[data-s="Skyscanner"] { --c: #3CCB8B; }
+  .site[data-s="Smiles"] { --c: #F08A24; } .site[data-s="Latam"] { --c: #D1365B; } .site[data-s="TudoAzul"] { --c: #2F7FE0; } .site[data-s="Interline"] { --c: #69A7F0; } .site[data-s="Skyscanner"] { --c: #3CCB8B; } .site[data-s="Consolidadora"] { --c: #1A8BA6; }
   .op.nova { animation: kv-acende 1.4s ease-out; }
   @keyframes kv-acende { from { box-shadow: 0 0 0 2px var(--orange); } }
   @media (prefers-reduced-motion: reduce) { .op.nova { animation: none; } }

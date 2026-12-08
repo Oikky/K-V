@@ -172,6 +172,9 @@ body { overflow: hidden; }
 .v4 .chev { grid-row: 1 / span 2; grid-column: 4; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; color: var(--text-3); transition: transform .3s var(--eo), color .2s, background-color .2s; }
 .v4c.aberto .chev { transform: rotate(180deg); color: var(--orange); background: var(--orange-soft); }
 .v4c.novo { animation: b-pisca-voo 1.4s var(--eo); }
+.sitec[data-s="Consolidadora"] { background: var(--teal-bg); color: var(--teal-soft); }
+.salvo { display: inline-flex; align-items: center; gap: 3px; margin-left: 6px; padding: 1px 7px; border-radius: 99px; background: var(--ok-bg); color: var(--ok); font-size: 11px; font-weight: 800; vertical-align: 1px; }
+.salvo svg { width: 11px; height: 11px; }
 @keyframes b-pisca-voo { from { border-color: var(--ok); box-shadow: 0 0 0 3px var(--ok-bg); } }
 .det-wrap { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .3s var(--eo); }
 .aberto > .det-wrap { grid-template-rows: 1fr; } .det-wrap > div { min-height: 0; overflow: hidden; }

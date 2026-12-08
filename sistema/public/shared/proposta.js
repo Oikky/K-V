@@ -67,7 +67,7 @@
     return sky ? { valor: sky * O.pagantes(o) } : tetoDe(o, O.roteiros(o)[r]);
   }
   const tetoDe = (o, idx) => {
-    const porTrecho = idx.map((ti) => barata(opsDo(o, ti).filter((x) => O.site(x.site).forma === 'dinheiro')));
+    const porTrecho = idx.map((ti) => barata(opsDo(o, ti).filter((x) => O.site(x.site).teto)));
     if (porTrecho.some((x) => !x)) return { valor: null };
     return { valor: porTrecho.reduce((s, x) => s + O.custo(x, o), 0) };
   };

@@ -35,6 +35,7 @@
     const cia = [op.cia && op.cia !== op.site ? op.cia : '', op.voo].filter(Boolean).join(' · ');
     const linhas = ['', `${KVProp.nomeTrecho(o, op.trecho, true)}:`];
     if (cia) linhas.push(`(${cia})`);
+    if (op.consolidadora) linhas.push(`- Consolidadora: ${op.consolidadora}`);
     if (op.destaque && !junta) linhas.push(`- ${op.destaque}`);
     const depois = diasDepois(op.chega);
     linhas.push(`- ${dataLonga(op.data)}`, `- ${op.sai} - ${lugar(op.de || t.de)}`,
@@ -45,8 +46,10 @@
     if (op.mala_mao != null) linhas.push(`- Mala de mão: ${op.mala_mao ? 'Inclusa' : 'Não Inclusa'}`);
     if (op.bagagem) linhas.push(`- Mala Despachada: ${op.bagagem}`);
     const comMala = op.milhas_mala && op.milhas_mala !== op.milhas;
-    linhas.push(`Quantidade de Milhas: ${O.fmt.pts(op.milhas)}${comMala ? ` ou ${O.fmt.pts(op.milhas_mala)} com mala` : ''}${taxa ? ` + ${brl(taxa)}` : ''}`);
-    if (comValor && vm) linhas.push(`Valor: ${valor(op.milhas)}${comMala ? ` ou ${valor(op.milhas_mala)} com mala` : ''}`);
+    // consolidadora: em dinheiro, sem milhas
+    if (op.milhas == null) linhas.push(`Valor: ${brl(op.preco)}`);
+    else linhas.push(`Quantidade de Milhas: ${O.fmt.pts(op.milhas)}${comMala ? ` ou ${O.fmt.pts(op.milhas_mala)} com mala` : ''}${taxa ? ` + ${brl(taxa)}` : ''}`);
+    if (comValor && vm && op.milhas != null) linhas.push(`Valor: ${valor(op.milhas)}${comMala ? ` ou ${valor(op.milhas_mala)} com mala` : ''}`);
     if (op.obs) linhas.push(op.obs);
     return linhas;
   }
@@ -61,7 +64,7 @@
   function skyRoteiro(o, idx, rot, anotado, r) {
     const s = KVSky.de(o, r);
     if (s.valor || s.texto) return [`${rot}: ${[s.valor ? `${brl(s.valor)} por pessoa` : '', s.texto].filter(Boolean).join(s.texto.includes('\n') ? '\n' : ' · ')}`];
-    const din = idx.map((ti) => o.opcoes.filter((x) => x.trecho === ti && O.site(x.site).forma === 'dinheiro').sort((a, b) => a.preco - b.preco)[0]).filter(Boolean);
+    const din = idx.map((ti) => o.opcoes.filter((x) => x.trecho === ti && O.site(x.site).teto).sort((a, b) => a.preco - b.preco)[0]).filter(Boolean);
     // várias anotações (uma por trecho, "BOS a GRU:") começam na linha de baixo
     if (!din.length) return anotado ? [`${rot}:${/^[^\n]*:\n/.test(anotado) ? '\n' : ' '}${anotado}`] : [];
     const cias = [...new Set(din.map((x) => x.cia).filter((c) => c && c !== 'Skyscanner'))];
@@ -77,7 +80,8 @@
       return (ts.length === 2 && ts[1].para === ts[0].de ? [ts[0].de, ts[0].para] : [ts[0].de, ...ts.map((t) => t.para)]).map(lugar).join(' → '); });
     const linhas = [`*${o.contato.nome.trim()}*`, ...(rotas.length > 1 ? rotas.map((r, k) => `Roteiro ${O.letra(k)}: ${r}`) : rotas)];
     // sites na ordem em que apareceram na pesquisa; dentro do site, por trecho, dia e horário
-    const pontos = o.opcoes.filter((x) => O.site(x.site).forma === 'pontos').sort((a, b) => a.id - b.id);
+    // voos que a K&V vende: em pontos e de consolidadora (o Skyscanner vai no fim, como referência)
+    const pontos = o.opcoes.filter((x) => !O.site(x.site).teto).sort((a, b) => a.id - b.id);
     const sites = [...new Set(pontos.map((x) => x.site))];
     sites.forEach((s) => {
       linhas.push('', `*${nomeSite(s)}*`);

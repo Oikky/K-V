@@ -86,9 +86,10 @@
   const SITES = [
     { id: 'Smiles', forma: 'pontos', programa: 'smiles' }, { id: 'Latam', forma: 'pontos', programa: 'latam' },
     { id: 'TudoAzul', forma: 'pontos', programa: 'azul' }, { id: 'Interline', forma: 'pontos', programa: 'azul' },
-    { id: 'Skyscanner', forma: 'dinheiro', programa: null },
+    // teto: preço de referência (o que o cliente pagaria sozinho), não é voo que a K&V vende. Consolidadora é voo de verdade, pago em dinheiro.
+    { id: 'Consolidadora', forma: 'dinheiro', programa: null }, { id: 'Skyscanner', forma: 'dinheiro', programa: null, teto: true },
   ];
-  const site = (id) => SITES.find((s) => s.id === id) || { id, forma: 'dinheiro', programa: null };
+  const site = (id) => SITES.find((s) => s.id === id) || { id, forma: 'dinheiro', programa: null, teto: true };
   const pad = (n) => String(n).padStart(2, '0');
   const isoDia = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
   // janela de datas: semana do dia pedido + semana seguinte (14 dias a partir da segunda)

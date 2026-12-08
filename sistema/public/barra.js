@@ -81,7 +81,7 @@
   // Fechar a barra, trocar de orçamento, a internet cair na hora de salvar: ao voltar, está tudo lá. Só some depois de salvo.
   const chaveRasc = () => orc && `kv-barra-rasc:${orc.id}:${trecho}`;
   // o que conta pra saber se o formulário mudou (normalizado: aeroporto igual ao do trecho, "mesmo dia" etc. não contam)
-  const CAMPOS_SIG = ['site', 'data', 'cia', 'voo', 'de', 'para', 'sai', 'chega', 'depois', 'duracao', 'bagagem', 'malaMao', 'cabine', 'milhas', 'taxa', 'preco', 'milhasMala', 'destaque', 'obs', 'link'];
+  const CAMPOS_SIG = ['site', 'data', 'cia', 'voo', 'de', 'para', 'sai', 'chega', 'depois', 'duracao', 'bagagem', 'malaMao', 'cabine', 'milhas', 'taxa', 'preco', 'milhasMala', 'destaque', 'obs', 'link', 'consolidadora'];
   function assinatura(f) {
     const t = orc.trechos[trecho];
     return JSON.stringify([CAMPOS_SIG.map((k) => {
@@ -225,16 +225,16 @@
   const nota = () => { const n = [orc.pedido, orc.observacao].filter(Boolean).join(' · '); return n ? `<details class="b-nota"><summary>${icone('message-square-text')}<span>${esc(n)}</span></summary></details>` : ''; };
   const trechosA = () => (orc.trechos.length > 1 ? `<div class="trs" role="tablist" aria-label="Trechos"><span class="ind" data-ind></span>${orc.trechos.map((x, i) => { const n = opsDo(i).length;
     return `<button type="button" class="tr" role="tab" aria-selected="${i === trecho}" data-trecho="${i}"><b>${esc(x.de)} → ${esc(x.para)}</b><small>${n ? `<span class="ok">${n} ${n > 1 ? 'voos' : 'voo'}</span>` : 'sem voo'}${O.roteiros(orc).length > 1 ? ` · ${O.letra(x.roteiro || 0)}` : ''}</small></button>`; }).join('')}</div>` : '');
-  const valor = (x) => (x.milhas ? `${O.fmt.pts(x.milhas)} mi<small>+ ${O.taxaTxt(x.taxa)}</small>` : `${O.fmt.brl(x.preco)}<small>dinheiro</small>`);
+  const valor = (x) => (x.milhas ? `${O.fmt.pts(x.milhas)} mi<small>+ ${O.taxaTxt(x.taxa)}</small>` : `${O.fmt.brl(x.preco)}<small>${x.site === 'Consolidadora' ? 'consolidadora' : 'dinheiro'}</small>`);
   function vooHtml(x) {
     const on = vooAberto === x.id, malas = x.bagagem ? `${x.bagagem} mala${x.bagagem > 1 ? 's' : ''}` : 'sem mala';
     const linhas = [['Dia', `${O.diaCurto(x.data)} ${O.dataCurta(x.data)}`], ['Voo', [x.voo, x.cia].filter(Boolean).map(esc).join(' · ') || '—'], ['Horário', `${esc(x.sai)} → ${esc(x.chega)}`], ['Tempo', esc(x.duracao || '—')],
-      ['Escalas e malas', `${x.escalas ? `${x.escalas} escala${x.escalas > 1 ? 's' : ''}` : 'direto'} · ${malas}`], ['Por pessoa', x.milhas ? `${O.fmt.pts(x.milhas)} milhas + ${O.taxaTxt(x.taxa)}` : O.fmt.brl(x.preco)]];
+      ['Escalas e malas', `${x.escalas ? `${x.escalas} escala${x.escalas > 1 ? 's' : ''}` : 'direto'} · ${malas}`], ...(x.consolidadora ? [['Consolidadora', esc(x.consolidadora)]] : []), ['Por pessoa', x.milhas ? `${O.fmt.pts(x.milhas)} milhas + ${O.taxaTxt(x.taxa)}` : O.fmt.brl(x.preco)]];
     const acoes = apagando === x.id
       ? `<span class="pergunta">Apagar este voo?</span><button type="button" class="bt perigo" data-apagar-sim="${x.id}">${icone('trash-2')}Apagar</button><button type="button" class="bt" data-apagar-nao>Não</button>`
       : `<button type="button" class="bt" data-editar="${x.id}">${icone('pencil')}Editar</button><button type="button" class="bt" data-dup="${x.id}">${icone('copy')}Repetir</button><button type="button" class="bt perigo fim" data-apagar="${x.id}" aria-label="Apagar">${icone('trash-2')}</button>`;
     return `<div class="v4c ${on ? 'aberto' : ''} ${x.id === novoId ? 'novo' : ''}" data-v="${x.id}">
-      <button type="button" class="v4" data-voo="${x.id}" aria-expanded="${on}"><span class="sitec" data-s="${esc(x.site)}">${esc(x.site.slice(0, 2).toUpperCase())}</span><span class="h">${esc(x.sai)} → ${esc(x.chega)}</span><span class="m">${esc(x.site)} · ${O.dataCurta(x.data)} · ${x.escalas ? `${x.escalas} esc.` : 'direto'} · ${malas}</span><span class="p">${valor(x)}</span><span class="chev">${icone('chevron-down')}</span></button>
+      <button type="button" class="v4" data-voo="${x.id}" aria-expanded="${on}"><span class="sitec" data-s="${esc(x.site)}">${esc(x.site.slice(0, 2).toUpperCase())}</span><span class="h">${esc(x.sai)} → ${esc(x.chega)}${x.id === salvoAgora ? `<span class="salvo">${icone('check')}salvo agora</span>` : ''}</span><span class="m">${esc(x.site)} · ${O.dataCurta(x.data)} · ${x.escalas ? `${x.escalas} esc.` : 'direto'} · ${malas}</span><span class="p">${valor(x)}</span><span class="chev">${icone('chevron-down')}</span></button>
       <div class="det-wrap" ${on ? '' : 'inert'}><div><div class="det"><dl>${linhas.map(([a, b], i) => `<dt style="--i:${i}">${a}</dt><dd style="--i:${i}">${b}</dd>`).join('')}</dl>
         <div class="acoes" style="--i:6">${acoes}</div></div></div></div></div>`;
   }
@@ -281,7 +281,7 @@
   }
 
   // ---------- A: a pílula laranja vai até o trecho escolhido; os voos entram vindo do lado pra onde a pessoa foi ----------
-  let novoId = null;
+  let novoId = null, salvoAgora = null; // salvoAgora: o voo que acabou de ser lançado ganha o selo até abrir a folha de novo ou trocar de trecho
   function moverInd(animar = true) {
     const ind = app.querySelector('[data-ind]'), b = app.querySelector('.tr[aria-selected="true"]'); if (!ind || !b) return;
     if (!animar) ind.style.transition = 'none';
@@ -290,7 +290,7 @@
   }
   function trocarTrecho(n) {
     const dir = n > trecho ? 1 : -1;
-    trecho = n; lembrar('kv-barra-trecho', trecho); vooAberto = null; apagando = null; recado = null;
+    trecho = n; lembrar('kv-barra-trecho', trecho); vooAberto = null; apagando = null; recado = null; salvoAgora = null;
     app.querySelectorAll('.tr').forEach((b) => b.setAttribute('aria-selected', +b.dataset.trecho === n));
     moverInd();
     const vs = app.querySelector('[data-voos]'); vs.innerHTML = voosHtml(); vs.style.setProperty('--dir', dir);
@@ -305,7 +305,7 @@
   }
   // a folha sobe animada; trocar o que tem dentro dela (site, dia) redesenha sem animar de novo
   function abrirFolha() {
-    recado = null; folha = true; desenhar();
+    recado = null; salvoAgora = null; folha = true; desenhar();
     const fl = app.querySelector('.folha'), veu = app.querySelector('.veu-p');
     fl.classList.remove('on'); veu.classList.remove('on'); void fl.offsetWidth;
     requestAnimationFrame(() => { fl.classList.add('on'); veu.classList.add('on'); setTimeout(() => { const el = fl.querySelector('[data-f="sai"]'); if (el) el.focus(); }, 300); });
@@ -414,13 +414,14 @@
       const antes = new Set((orc.opcoes || []).map((x) => x.id));
       orc = await KVApi.orcamento(orc.id);
       const nova = (orc.opcoes || []).find((x) => !antes.has(x.id));
-      novoId = eraEdicao || (nova && nova.id); if (eraEdicao) { vooAberto = eraEdicao; folha = false; }
+      novoId = eraEdicao || (nova && nova.id); if (eraEdicao) { vooAberto = eraEdicao; folha = false; } else salvoAgora = nova && nova.id;
       form = null; novoForm(manter);
       ok = true;
     } catch (err) { recado = { erro: true, texto: `Não ${eraEdicao ? 'salvou' : 'lançou'} (${err.message}). Os campos continuam salvos aqui: é só tentar de novo.` }; }
     salvando = false;
     desenhar();
-    const prim = folha && app.querySelector('[data-f="sai"]'); if (prim && ok) prim.focus();
+    // lançou: a folha desce e a pessoa vê o voo salvo na lista (em branco, parecia que não tinha salvado)
+    if (ok && folha) fecharFolha();
     return ok;
   }
   KVSky.ligar(app, () => orc, (e) => { recado = { erro: true, texto: e.message }; desenhar(); });
