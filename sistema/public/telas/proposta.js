@@ -60,7 +60,7 @@ KVTelas['proposta'] = function () {
   function menuCombo(c) {
     const it = (attrs, icone, texto, cls = '') => `<button role="menuitem" class="${cls}" ${attrs}><i data-lucide="${icone}"></i>${texto}</button>`;
     if (confirmarApagar === c._k) return `<div class="menu-orc" role="menu"><p>Tirar "${esc(c.nome)}" da proposta?</p>${it(`data-del="${c._k}"`, 'trash-2', 'Sim, tirar', 'perigo')}${it('data-cancela', 'x', 'Não')}</div>`;
-    return `<div class="menu-orc" role="menu">${it(`data-renomear="${c._k}"`, 'pencil', 'Renomear')}${o.combos.length < 3 ? it(`data-dup="${c._k}"`, 'copy', 'Duplicar') : ''}${o.combos.length > 1 && o.aceita !== c.id ? it(`data-pede-del="${c._k}"`, 'trash-2', 'Tirar da proposta', 'perigo') : ''}</div>`;
+    return `<div class="menu-orc" role="menu">${it(`data-renomear="${c._k}"`, 'pencil', 'Renomear')}${o.combos.length < 3 ? it(`data-dup="${c._k}"`, 'copy', 'Duplicar') : ''}${(o.combos.length > 1 || o.etapa === 'pesquisado') && o.aceita !== c.id ? it(`data-pede-del="${c._k}"`, 'trash-2', 'Tirar da proposta', 'perigo') : ''}</div>`;
   }
   const vm = (v) => (v / 1e6).toLocaleString('pt-BR', { minimumFractionDigits: 4, maximumFractionDigits: 4 });
   // um voo por trecho; clicar abre as outras opções do trecho embaixo dele (com roteiros, também as do mesmo trecho dos outros)
@@ -307,8 +307,9 @@ KVTelas['proposta'] = function () {
       document.querySelector('.carregando').remove();
       app = KVShell.montar('orcamentos', { dono: ehDono, janela: { o, aba: 'proposta', proposta: true } });
       ligarEventos();
-      // primeira vez na proposta: o sistema já sugere 2 combinações e guarda
-      if (o.etapa === 'pesquisado' && !o.combos.length) { o.combos = P.sugerir(o, 2).map(chavear); if (o.combos.length) marcarSujo(); }
+      // primeira vez na proposta: o sistema já sugere 2 combinações e guarda (se já foi montada e esvaziada de propósito, fica vazia)
+      const jaMontou = o.historico.some((h) => /^(Montou a proposta|Tirou todas as combinações)/.test(h.texto));
+      if (o.etapa === 'pesquisado' && !o.combos.length && !jaMontou) { o.combos = P.sugerir(o, 2).map(chavear); if (o.combos.length) marcarSujo(); }
       render(); sinc();
       KVShell.aoVoltar(() => { if (semTr() === desenhado) syncTroca(); else render(); sinc(); });
     } catch (e) {

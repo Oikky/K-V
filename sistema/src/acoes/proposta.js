@@ -28,7 +28,9 @@ acao('prop.salvar', ['dono', 'pesquisa'], async ({ db, usuario }, { orcamento: o
   const roteiroDe = (await db.prepare('SELECT roteiro FROM trechos WHERE orcamento_id = ? ORDER BY ordem').bind(o.id).all()).results.map((t) => t.roteiro);
   const n = roteiroDe.length, nRot = Math.max(...roteiroDe) + 1;
   const posDe = roteiroDe.map((r, ti) => roteiroDe.slice(0, ti).filter((x) => x === r).length);
-  if (!Array.isArray(combos) || combos.length < 1 || combos.length > 3 * nRot) throw new Recusa(`A proposta tem de 1 a ${3 * nRot} combinações`);
+  // antes de enviar dá pra tirar todas (a etapa continua "pesquisado"); depois de enviada precisa de pelo menos uma
+  const min = o.etapa === 'pesquisado' ? 0 : 1;
+  if (!Array.isArray(combos) || combos.length < min || combos.length > 3 * nRot) throw new Recusa(`A proposta tem de ${min} a ${3 * nRot} combinações`);
   const opcoes = (await db.prepare('SELECT id, trecho FROM opcoes WHERE orcamento_id = ?').bind(o.id).all()).results;
   const trechoDa = Object.fromEntries(opcoes.map((x) => [x.id, x.trecho]));
   const atuais = (await db.prepare('SELECT id FROM combos WHERE orcamento_id = ?').bind(o.id).all()).results.map((c) => c.id);
@@ -64,7 +66,7 @@ acao('prop.salvar', ['dono', 'pesquisa'], async ({ db, usuario }, { orcamento: o
   ];
   // o histórico não precisa de cada tecla: só registra quando muda o número de combinações
   const eventos = sai.length || limpos.some((c) => c.nova)
-    ? [{ entidade: 'orcamento', id: o.id, texto: `Montou a proposta (${limpos.length} ${limpos.length > 1 ? 'combinações' : 'combinação'})` }] : [];
+    ? [{ entidade: 'orcamento', id: o.id, texto: limpos.length ? `Montou a proposta (${limpos.length} ${limpos.length > 1 ? 'combinações' : 'combinação'})` : 'Tirou todas as combinações da proposta' }] : [];
   return { resultado: { ids: limpos.map((c) => c.id) }, comandos, eventos };
 });
 
