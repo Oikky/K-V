@@ -118,11 +118,9 @@
   <main class="area" id="app"></main>
 </div>
 <dialog class="janela j-rec" aria-label="Recibo"></dialog>
-<nav class="versoes" aria-label="Versões do rascunho"><a href="?ver=a">A · lista + janela</a><a href="?ver=b">B · lista ao lado</a><a href="?ver=c">C · cartões</a></nav>
 
 <script>
 const VER = new URLSearchParams(location.search).get('ver') || 'a';
-document.querySelector(`.versoes a[href="?ver=${VER}"]`).setAttribute('aria-current', 'page');
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const brl = (c) => (c / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 const lerReais = (s) => Math.round(parseFloat(String(s || '').replace(/\./g, '').replace(',', '.')) * 100) || 0;
@@ -144,7 +142,7 @@ let RECIBOS = [
   { id: 9, feito: '2026-10-21', orc: 205, D: D(['Tiago e Camila Rocha'], 'WS9E5U', 'Iberia', [tr('São Paulo (GRU)', 'Madri (MAD)', '10/11/2026', '17:25', '07:40', '10h15')], '7.180,00', '7.180,00', 'parcelado', '10') },
 ];
 // mais novo em cima (meses e, dentro do mês, os recibos)
-RECIBOS.find((r) => r.id === 3).D.onibus.push({ empresa: 'Fretcar', bilhete: '004512', partida: 'Fortaleza (Rodoviária Engenheiro João Thomé)', dataPartida: '21/12/2026', horaPartida: '08:00', destino: 'Jericoacoara', dataChegada: '21/12/2026', horaChegada: '14:30', poltronas: ['12', '13'] });
+RECIBOS.find((r) => r.id === 3).D.onibus.push({ empresa: 'Fretcar', bilhete: '004512', partida: 'Fortaleza (Rodoviária Engenheiro João Thomé)', dataPartida: '21/12/2026', horaPartida: '08:00', destino: 'Jericoacoara', dataChegada: '21/12/2026', horaChegada: '14:30', placa: 'QXB-4F21', informacoes: 'Poltronas 12 e 13. Embarque na plataforma 8, chegar 30 min antes.' });
 const ordenar = () => RECIBOS.sort((a, b) => b.feito.localeCompare(a.feito) || b.id - a.id);
 let busca = '', filtro = 'todos', aberto = null, celular = false;
 
@@ -180,10 +178,10 @@ function contaPag(p) {
 const lin = (rot, v) => v ? `<div class="trow"><div class="trow-label">${rot}</div><div class="trow-val" style="font-size:12px;">${esc(v)}</div></div>` : '';
 const AZUL = '#193F72';
 const onibusHtml = (d) => (d.onibus || []).map((o, i) => `<div class="trecho"><div class="trecho-titulo" style="font-size:14px;color:${AZUL};border-bottom-color:${AZUL};">🚌 Ônibus${d.onibus.length > 1 ? ' ' + (i + 1) : ''}</div>
-  ${o.bilhete || o.empresa ? `<div class="loc-cia-row">${o.bilhete ? `<div class="loc-esp-bloco" style="background:${AZUL};"><span class="loc-esp-label">BILHETE</span><span class="loc-esp-val">${esc(o.bilhete)}</span></div>` : ''}${o.empresa ? `<div class="cia-bloco" style="border-color:${AZUL};"><span class="cia-label" style="color:${AZUL};">EMPRESA</span><span class="cia-val" style="color:${AZUL};">${esc(o.empresa)}</span></div>` : ''}</div>` : ''}
+  ${o.bilhete || o.empresa || o.placa ? `<div class="loc-cia-row">${o.bilhete ? `<div class="loc-esp-bloco" style="background:${AZUL};"><span class="loc-esp-label">BILHETE</span><span class="loc-esp-val">${esc(o.bilhete)}</span></div>` : ''}${o.empresa ? `<div class="cia-bloco" style="border-color:${AZUL};"><span class="cia-label" style="color:${AZUL};">EMPRESA</span><span class="cia-val" style="color:${AZUL};">${esc(o.empresa)}</span></div>` : ''}${o.placa ? `<div class="cia-bloco" style="border-color:${AZUL};"><span class="cia-label" style="color:${AZUL};">PLACA</span><span class="cia-val" style="color:${AZUL};">${esc(o.placa)}</span></div>` : ''}</div>` : ''}
   <div class="trecho-cols"><div class="tcol"><div class="tcol-header" style="color:${AZUL};border-bottom-color:${AZUL};">Saída</div>${lin('Local', o.partida)}${lin('Data', o.dataPartida)}${lin('Hora', o.horaPartida)}</div>
   <div class="tcol"><div class="tcol-header" style="color:${AZUL};border-bottom-color:${AZUL};">Chegada</div>${lin('Local', o.destino)}${lin('Data', o.dataChegada)}${lin('Hora', o.horaChegada)}</div></div>
-  ${o.poltronas.length ? `<div class="trecho-bottom"><div class="tbot-total"><span class="tbot-total-label">Poltrona${o.poltronas.length > 1 ? 's' : ''}</span><span class="tbot-total-val" style="color:${AZUL};">${o.poltronas.map(esc).join(', ')}</span></div></div>` : ''}</div>`).join('');
+  ${o.informacoes ? `<div class="trecho-bottom"><div class="tbot-item"><div class="tbot-label">Informações</div><div class="tbot-val" style="white-space:pre-line;">${esc(o.informacoes)}</div></div></div>` : ''}</div>`).join('');
 // shortcut: a folha do sistema não tem lugar pro ônibus; aqui ele vai junto do pagamento e é movido pra depois do último voo
 // (antes do PDF ser tirado). No sistema de verdade vira um htmlOnibus na lista do aplicar() em recibo-folha.js.
 const moverOnibus = () => document.querySelectorAll('[data-onibus]').forEach((w) => { const c = w.closest('#r-corpo'), ult = c && [...c.querySelectorAll(':scope > .trecho')].pop() || c?.querySelector('.bloco-loc, .loc-bloco'); if (ult) { ult.after(...w.children); w.remove(); } else w.replaceWith(...w.children); });
@@ -207,10 +205,10 @@ function editor(r) {
         + campo(`trechos.${i}.destino`, 'Destino', 'r-full', 'ex.: Lisboa (LIS)') + campo(`trechos.${i}.dataChegada`, 'Data', '', 'dd/mm/aaaa') + campo(`trechos.${i}.horaChegada`, 'Hora', '', '00:00')
         + campo(`trechos.${i}.paradas`, 'Paradas', 'r-full', 'ex.: São Paulo (GRU) - 1h05') + campo(`trechos.${i}.duracaoTotal`, 'Duração total')
         + campo(`trechos.${i}.bagEsp`, 'Bagagem', 'r-full'), r.orc ? '' : tira('data-tira-tr', i, `o trecho ${i + 1}`))).join('')}
-      ${RD.onibus.map((b, i) => grupo(`Ônibus ${i + 1}`, campo(`onibus.${i}.empresa`, 'Empresa', '', 'ex.: Cometa') + campo(`onibus.${i}.bilhete`, 'Bilhete / localizador')
+      ${RD.onibus.map((b, i) => grupo(`Ônibus ${i + 1}`, campo(`onibus.${i}.empresa`, 'Empresa', '', 'ex.: Cometa') + campo(`onibus.${i}.bilhete`, 'Bilhete / localizador') + campo(`onibus.${i}.placa`, 'Placa do ônibus', 'r-full', 'ex.: QXB-4F21')
         + campo(`onibus.${i}.partida`, 'Saída', 'r-full', 'rodoviária ou cidade') + campo(`onibus.${i}.dataPartida`, 'Data', '', 'dd/mm/aaaa') + campo(`onibus.${i}.horaPartida`, 'Hora', '', '00:00')
         + campo(`onibus.${i}.destino`, 'Chegada', 'r-full', 'rodoviária ou cidade') + campo(`onibus.${i}.dataChegada`, 'Data', '', 'dd/mm/aaaa') + campo(`onibus.${i}.horaChegada`, 'Hora', '', '00:00')
-        + campo(`onibus.${i}.poltronas`, 'Poltrona(s)', 'r-full', 'uma por linha'), tira('data-tira-onibus', i, `o ônibus ${i + 1}`))).join('')}
+        + `<label class="r-c r-full"><span>Informações</span><textarea data-d="onibus.${i}.informacoes" rows="2" placeholder="ex.: poltronas 12 e 13, embarque na plataforma 8">${esc(b.informacoes)}</textarea></label>`, tira('data-tira-onibus', i, `o ônibus ${i + 1}`))).join('')}
       ${RD.hospedagens.map((h, i) => grupo(`Hospedagem ${i + 1}`, campo(`hospedagens.${i}.codigo`, 'Código de confirmação', 'r-full') + campo(`hospedagens.${i}.local`, 'Hotel', 'r-full') + campo(`hospedagens.${i}.cidade`, 'Cidade', 'r-full')
         + campo(`hospedagens.${i}.entrada`, 'Entrada', '', 'dd/mm/aaaa') + campo(`hospedagens.${i}.horaEntrada`, 'Hora', '', '14:00') + campo(`hospedagens.${i}.saida`, 'Saída', '', 'dd/mm/aaaa') + campo(`hospedagens.${i}.horaSaida`, 'Hora', '', '12:00')
         + campo(`hospedagens.${i}.incluso`, 'O que está incluso', 'r-full', 'ex.: café da manhã'), tira('data-tira-hosp', i, `a hospedagem ${i + 1}`))).join('')}
@@ -251,7 +249,7 @@ function ligarEditor(box, refazer) {
     const RD = aberto.D;
     if (b.hasAttribute('data-add-hosp')) { RD.hospedagens.push({ codigo: '', local: '', cidade: '', entrada: '', horaEntrada: '', saida: '', horaSaida: '', incluso: '' }); refazer(`[data-d="hospedagens.${RD.hospedagens.length - 1}.codigo"]`); }
     else if (b.dataset.tiraHosp != null) { RD.hospedagens.splice(+b.dataset.tiraHosp, 1); refazer('[data-add-hosp]'); }
-    else if (b.hasAttribute('data-add-onibus')) { RD.onibus.push({ empresa: '', bilhete: '', partida: '', dataPartida: '', horaPartida: '', destino: '', dataChegada: '', horaChegada: '', poltronas: [] }); refazer(`[data-d="onibus.${RD.onibus.length - 1}.empresa"]`); }
+    else if (b.hasAttribute('data-add-onibus')) { RD.onibus.push({ empresa: '', bilhete: '', partida: '', dataPartida: '', horaPartida: '', destino: '', dataChegada: '', horaChegada: '', placa: '', informacoes: '' }); refazer(`[data-d="onibus.${RD.onibus.length - 1}.empresa"]`); }
     else if (b.dataset.tiraOnibus != null) { RD.onibus.splice(+b.dataset.tiraOnibus, 1); refazer('[data-add-onibus]'); }
     else if (b.hasAttribute('data-add-tr')) { RD.trechos.push(novoTrecho()); refazer(`[data-d="trechos.${RD.trechos.length - 1}.partida"]`); }
     else if (b.dataset.tiraTr != null) { RD.trechos.splice(+b.dataset.tiraTr, 1); refazer('[data-add-tr]'); }
