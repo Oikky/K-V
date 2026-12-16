@@ -11,14 +11,14 @@
   const dLonga = (iso) => iso.split('-').reverse().join('/');
   const diaMais = (iso, n) => { const d = new Date(iso + 'T12:00'); d.setDate(d.getDate() + n); return O.isoDia(d); };
   const lugar = (cod) => { const c = O.cidadeCurta(cod); return c && c !== cod ? `${c} (${cod})` : cod; };
-  const FORMAS_R = [['pix', 'Pix'], ['dinheiro', 'Dinheiro'], ['cartao', 'Cartão à vista'], ['parcelado', 'Cartão parcelado']];
+  const FORMAS_R = [['', 'Não informar'], ['pix', 'Pix'], ['dinheiro', 'Dinheiro'], ['cartao', 'Cartão à vista'], ['parcelado', 'Cartão parcelado']];
   const NOVO = {
     trecho: () => ({ locEsp: '', ciaEsp: '', partida: '', dataPartida: '', horaPartida: '', destino: '', dataChegada: '', horaChegada: '', paradas: [], duracaoTotal: '', bagEsp: [] }),
     onibus: () => ({ empresa: '', bilhete: '', placa: '', partida: '', dataPartida: '', horaPartida: '', destino: '', dataChegada: '', horaChegada: '', informacoes: '' }),
     hosp: () => ({ codigo: '', local: '', cidade: '', entrada: '', horaEntrada: '', saida: '', horaSaida: '', incluso: '' }),
   };
   // recibo avulso começa com um trecho vazio; recibos antigos podem não ter ônibus ou pagamento
-  const vazio = () => ({ passageiros: [], locGeral: '', ciaGeral: '', trechos: [NOVO.trecho()], onibus: [], hospedagens: [], bagGeral: [], informacoes: '', valor: '', pagamento: [], pag: { total: '', forma: 'pix', parcelas: '', pago: '' } });
+  const vazio = () => ({ passageiros: [], locGeral: '', ciaGeral: '', trechos: [NOVO.trecho()], onibus: [], hospedagens: [], bagGeral: [], informacoes: '', valor: '', pagamento: [], pag: { total: '', forma: '', parcelas: '', pago: '' } });
   const completar = (d) => ({ ...vazio(), ...d, onibus: d.onibus || [], pag: d.pag || vazio().pag });
 
   let celular = false, empresa = null;
@@ -54,9 +54,9 @@
     return { t, pg, falta: t - pg, forma, quit, selo: quit ? '✓ Pago' : pg ? 'Pago em parte' : 'A pagar' };
   }
   const pagHtml = (k) => (!k.t ? '' : `<div class="bloco pg-d"><div class="pg-d-cab"><span class="pg-rot">💰 PAGAMENTO</span><span class="pg-selo ${k.quit ? 'ok' : ''}">${k.selo}</span></div>
-    <div class="pg-l"><span>Valor da viagem</span><i></i><b>${brl(k.t)}</b></div><div class="pg-l"><span>Forma de pagamento</span><i></i><b>${esc(k.forma)}</b></div>
+    <div class="pg-l"><span>Valor da viagem</span><i></i><b>${brl(k.t)}</b></div>${k.forma ? `<div class="pg-l"><span>Forma de pagamento</span><i></i><b>${esc(k.forma)}</b></div>` : ''}
     ${k.pg && !k.quit ? `<div class="pg-l"><span>Já pago</span><i></i><b>− ${brl(k.pg)}</b></div>` : ''}
-    <div class="pg-d-tot"><span class="pg-rot">${k.quit ? 'PAGAMENTO QUITADO' : k.pg ? 'FALTA PAGAR' : 'TOTAL A PAGAR'}</span><b>${brl(k.quit ? k.t : k.falta)}</b></div></div>`);
+    <div class="pg-d-tot"><span class="pg-rot">${k.quit ? 'PAGAMENTO QUITADO' : k.pg ? 'FALTA PAGAR' : 'TOTAL'}</span><b>${brl(k.quit ? k.t : k.falta)}</b></div></div>`);
   KVRecibo.pagamento = (D) => pagHtml(contaPag(D.pag));
 
   // ---------- formulário: cada campo aponta pro lugar no D (data-d="trechos.0.partida"); data-l = uma linha por item ----------
