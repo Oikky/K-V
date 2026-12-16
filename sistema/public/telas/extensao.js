@@ -20,6 +20,8 @@ KVTelas['extensao'] = function () {
               igual ao da tela de pesquisa, pra lançar e editar sem trocar de aba.</p>
             <a class="btn primario" href="/extensao/kv-pesquisa.zip" download>${'<i data-lucide="download"></i>'}Baixar a extensão</a>
           </section>
+          <h2>Veja como instalar (1 minuto)</h2>
+          <video class="ext-video" src="extensao/tutorial.mp4" poster="extensao/tutorial.jpg" controls preload="none" playsinline></video>
           <h2>Instalar (uma vez só, no computador)</h2>
           <ol class="ext-passos">
             ${passo(1, 'Baixe e descompacte', 'Clique em "Baixar a extensão". Clique com o botão direito no arquivo baixado → <b>Extrair tudo</b>. Guarde a pasta <b>kv-pesquisa</b> num lugar fixo (ex.: Documentos). Não apague depois: o Chrome usa essa pasta.')}
