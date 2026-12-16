@@ -100,6 +100,8 @@
 .r-barra { display: flex; align-items: center; gap: 8px; } .r-barra .btn.primario { margin-left: auto; } .r-barra .btn[disabled] { opacity: .6; }
 .r-prev { height: calc(100dvh - 300px); min-height: 360px; overflow: auto; border-radius: 16px; background: #060f18; border: 1px solid var(--line); padding: 12px; }
 .r-folha { display: flex; justify-content: center; } .r-folha > #recibo { flex: none; }
+/* bloco que está sendo editado no formulário (só na prévia: o PDF desenha outra cópia) */
+#recibo .r-foco { box-shadow: 0 0 0 2px #EA9940, 0 0 0 6px rgb(234 153 64 / .22); transition: box-shadow .2s; }
 /* bloco de pagamento na folha (cores do próprio recibo): faixa azul com linhas pontilhadas */
 #recibo .pg-d { background: var(--r-primary, #193F72) !important; border-color: var(--r-primary, #193F72) !important; padding: 14px 18px; color: #fff; }
 #recibo .pg-d-cab { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }

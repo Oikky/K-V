@@ -142,6 +142,12 @@ let RECIBOS = [
   { id: 9, feito: '2026-10-21', orc: 205, D: D(['Tiago e Camila Rocha'], 'WS9E5U', 'Iberia', [tr('São Paulo (GRU)', 'Madri (MAD)', '10/11/2026', '17:25', '07:40', '10h15')], '7.180,00', '7.180,00', 'parcelado', '10') },
 ];
 // mais novo em cima (meses e, dentro do mês, os recibos)
+// a Ana Clara tem de tudo, pra ver a folha completa
+Object.assign(RECIBOS.find((r) => r.id === 3).D, {
+  hospedagens: [{ codigo: 'HTL-88213', local: 'Pousada Vila Kalango', cidade: 'Jericoacoara - CE', entrada: '21/12/2026', horaEntrada: '14:00', saida: '26/12/2026', horaSaida: '12:00', incluso: 'Café da manhã e transfer da praça até a pousada' }],
+  bagGeral: ['1 mala de mão de até 10 kg', '1 item pessoal (mochila ou bolsa)'],
+  informacoes: 'Chegar ao aeroporto 2h antes do voo. Levar documento com foto. A taxa de turismo de Jericoacoara é paga na entrada da vila.',
+});
 RECIBOS.find((r) => r.id === 3).D.onibus.push({ empresa: 'Fretcar', bilhete: '004512', partida: 'Fortaleza (Rodoviária Engenheiro João Thomé)', dataPartida: '21/12/2026', horaPartida: '08:00', destino: 'Jericoacoara', dataChegada: '21/12/2026', horaChegada: '14:30', placa: 'QXB-4F21', informacoes: 'Poltronas 12 e 13. Embarque na plataforma 8, chegar 30 min antes.' });
 const ordenar = () => RECIBOS.sort((a, b) => b.feito.localeCompare(a.feito) || b.id - a.id);
 let busca = '', filtro = 'todos', aberto = null, celular = false;
@@ -177,7 +183,7 @@ function contaPag(p) {
 }
 const lin = (rot, v) => v ? `<div class="trow"><div class="trow-label">${rot}</div><div class="trow-val" style="font-size:12px;">${esc(v)}</div></div>` : '';
 const AZUL = '#193F72';
-const onibusHtml = (d) => (d.onibus || []).map((o, i) => `<div class="trecho"><div class="trecho-titulo" style="font-size:14px;color:${AZUL};border-bottom-color:${AZUL};">🚌 Ônibus${d.onibus.length > 1 ? ' ' + (i + 1) : ''}</div>
+const onibusHtml = (d) => (d.onibus || []).map((o, i) => `<div class="trecho onibus"><div class="trecho-titulo" style="font-size:14px;color:${AZUL};border-bottom-color:${AZUL};">🚌 Ônibus${d.onibus.length > 1 ? ' ' + (i + 1) : ''}</div>
   ${o.bilhete || o.empresa || o.placa ? `<div class="loc-cia-row">${o.bilhete ? `<div class="loc-esp-bloco" style="background:${AZUL};"><span class="loc-esp-label">BILHETE</span><span class="loc-esp-val">${esc(o.bilhete)}</span></div>` : ''}${o.empresa ? `<div class="cia-bloco" style="border-color:${AZUL};"><span class="cia-label" style="color:${AZUL};">EMPRESA</span><span class="cia-val" style="color:${AZUL};">${esc(o.empresa)}</span></div>` : ''}${o.placa ? `<div class="cia-bloco" style="border-color:${AZUL};"><span class="cia-label" style="color:${AZUL};">PLACA</span><span class="cia-val" style="color:${AZUL};">${esc(o.placa)}</span></div>` : ''}</div>` : ''}
   <div class="trecho-cols"><div class="tcol"><div class="tcol-header" style="color:${AZUL};border-bottom-color:${AZUL};">Saída</div>${lin('Local', o.partida)}${lin('Data', o.dataPartida)}${lin('Hora', o.horaPartida)}</div>
   <div class="tcol"><div class="tcol-header" style="color:${AZUL};border-bottom-color:${AZUL};">Chegada</div>${lin('Local', o.destino)}${lin('Data', o.dataChegada)}${lin('Hora', o.horaChegada)}</div></div>
@@ -225,7 +231,26 @@ function editor(r) {
 function desenhar(box) {
   const f = box.querySelector('[data-folha]'); if (!f || !aberto) return;
   const el = KVRecibo.montar(f, aberto.D, celular); el.style.zoom = Math.min(1, (f.parentElement.clientWidth - 24) / el.offsetWidth);
+  marcar(box);
 }
+// a prévia acompanha o formulário (igual ao shared/recibo.js do sistema): o campo em foco rola a folha até o bloco dele, que fica marcado
+const ALVO = { passageiros: '.bloco-pass', locGeral: '.bloco-loc', ciaGeral: '.bloco-loc', trechos: '.trecho:not(.onibus)', onibus: '.trecho.onibus',
+  hospedagens: '.hospedagem', bagGeral: '.bloco-bag', informacoes: '.bloco-info', pag: '.pg-d' };
+let focoCam = '';
+function marcar(box) {
+  box.querySelectorAll('#recibo .r-foco').forEach((e) => e.classList.remove('r-foco'));
+  const [k, i] = focoCam.split('.'), sel = ALVO[k]; if (!sel) return null;
+  const b = box.querySelectorAll(`#r-corpo ${sel}`)[/^\d+$/.test(i) ? +i : 0];
+  if (b) b.classList.add('r-foco');
+  return b;
+}
+// queueMicrotask: espera o ônibus ir pro lugar dele na folha antes de medir
+const acompanhar = (box, sempre) => queueMicrotask(() => {
+  const b = marcar(box), pv = box.querySelector('.r-prev'); if (!b || !pv) return;
+  const r = b.getBoundingClientRect(), p = pv.getBoundingClientRect();
+  if (!sempre && r.top >= p.top && r.top <= p.bottom - 40) return;
+  pv.scrollTo({ top: pv.scrollTop + r.top - p.top - 12, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+});
 const novoTrecho = () => tr('', '', '', '', '', '');
 function novoRecibo() {
   const hoje = '2026-12-16';
@@ -241,8 +266,10 @@ function ligarEditor(box, refazer) {
     const el = e.target; if (el.dataset.d == null || !aberto) return;
     const ks = el.dataset.d.split('.'), ult = ks.pop(), alvo = ks.reduce((x, k) => x[k], aberto.D);
     alvo[ult] = el.hasAttribute('data-l') ? el.value.split('\n').map((x) => x.trim()).filter(Boolean) : el.value;
-    desenhar(box); if (VER === 'b') atualizarListaB();
+    desenhar(box); acompanhar(box, false); if (VER === 'b') atualizarListaB();
   });
+  box.addEventListener('focusin', (e) => { if (e.target.dataset?.d == null) return; focoCam = e.target.dataset.d; acompanhar(box, true); });
+  box.addEventListener('focusout', (e) => { if (e.relatedTarget?.dataset?.d == null) { focoCam = ''; marcar(box); } });
   box.addEventListener('change', (e) => { if (e.target.dataset.d === 'pag.forma') refazer('[data-d="pag.forma"]'); });
   box.addEventListener('click', async (e) => {
     const b = e.target.closest('button'); if (!b || !aberto) return;

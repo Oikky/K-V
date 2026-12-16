@@ -90,6 +90,25 @@
     const box = app.querySelector('[data-folha]'); if (!box) return;
     const r = KVRecibo.montar(box, RD, celular), k = Math.min(1, (box.parentElement.clientWidth - 24) / r.offsetWidth);
     r.style.zoom = k;
+    marcar(app);
+  }
+  // ---------- a prévia acompanha o formulário: o campo em foco rola a folha até o bloco dele, que fica marcado ----------
+  const ALVO = { passageiros: '.bloco-pass', locGeral: '.bloco-loc', ciaGeral: '.bloco-loc', trechos: '.trecho:not(.onibus)', onibus: '.trecho.onibus',
+    hospedagens: '.hospedagem', bagGeral: '.bloco-bag', informacoes: '.bloco-info', pag: '.pg-d' };
+  let focoCam = '';
+  function marcar(app) {
+    app.querySelectorAll('#recibo .r-foco').forEach((e) => e.classList.remove('r-foco'));
+    const [k, i] = focoCam.split('.'), sel = ALVO[k]; if (!sel) return null;
+    const b = app.querySelectorAll(`#r-corpo ${sel}`)[/^\d+$/.test(i) ? +i : 0];
+    if (b) b.classList.add('r-foco');
+    return b;
+  }
+  // sempre = acabou de focar; digitando, só rola se o começo do bloco saiu da vista (o bloco pode ter acabado de aparecer)
+  function acompanhar(app, sempre) {
+    const b = marcar(app), pv = app.querySelector('.r-prev'); if (!b || !pv) return;
+    const r = b.getBoundingClientRect(), p = pv.getBoundingClientRect();
+    if (!sempre && r.top >= p.top && r.top <= p.bottom - 40) return;
+    pv.scrollTo({ top: pv.scrollTop + r.top - p.top - 12, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   }
   // html2canvas e jsPDF só são baixados quando alguém abre o recibo
   const scripts = {};
@@ -116,8 +135,10 @@
       const ks = el.dataset.d.split('.'), ult = ks.pop(), alvo = ks.reduce((x, k) => x[k], RD);
       alvo[ult] = el.hasAttribute('data-l') ? el.value.split('\n').map((x) => x.trim()).filter(Boolean) : el.value;
       if (!mexido) { mexido = true; const c = app.querySelector('[data-r-estado]'); if (c) c.textContent = 'editado à mão'; }
-      desenhar(app);
+      desenhar(app); acompanhar(app, false);
     });
+    app.addEventListener('focusin', (e) => { if (e.target.dataset?.d == null || !app.querySelector('.r-grid')) return; focoCam = e.target.dataset.d; acompanhar(app, true); });
+    app.addEventListener('focusout', (e) => { if (e.relatedTarget?.dataset?.d == null && app.querySelector('.r-grid')) { focoCam = ''; marcar(app); } });
     app.addEventListener('change', (e) => { if (e.target.dataset.d === 'pag.forma') redesenhar(app, '[data-d="pag.forma"]'); });
     app.addEventListener('click', async (e) => {
       const b = e.target.closest('button'); if (!b || !app.querySelector('.r-grid')) return;
