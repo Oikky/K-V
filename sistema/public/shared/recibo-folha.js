@@ -86,6 +86,17 @@ function htmlTrechos(cfg) {
     return h + `</div>`;
   }).join('');
 }
+// ônibus (só no recibo, digitado à mão): mesmo desenho do trecho; bilhete, empresa e placa em cima, informações embaixo
+function htmlOnibus(cfg) {
+  const os = D.onibus || []; if (!cfg.vis_trechos || !os.length) return '';
+  const lin = (rot, v) => (v ? `<div class="trow"><div class="trow-label">${rot}</div><div class="trow-val" style="font-size:${cfg.trecho_val_size}px;">${esc(v)}</div></div>` : '');
+  const caixa = (rot, v) => (v ? `<div class="cia-bloco" style="border-color:${cfg.loc};"><span class="cia-label" style="color:${cfg.loc};">${rot}</span><span class="cia-val" style="color:${cfg.loc};">${esc(v)}</span></div>` : '');
+  const col = (tit, a, b, c) => `<div class="tcol"><div class="tcol-header" style="color:${cfg.trecho_primary};border-bottom-color:${cfg.trecho_primary};">${tit}</div>${lin('Local', a)}${lin('Data', b)}${lin('Hora', c)}</div>`;
+  return os.map((o, i) => `<div class="trecho onibus"><div class="trecho-titulo" style="font-size:${cfg.trecho_titulo_size}px;color:${cfg.trecho_titulo};border-bottom-color:${cfg.trecho_titulo};">🚌 Ônibus${os.length > 1 ? ' ' + (i + 1) : ''}</div>
+    ${o.bilhete || o.empresa || o.placa ? `<div class="loc-cia-row">${o.bilhete ? `<div class="loc-esp-bloco" style="background:${cfg.loc};"><span class="loc-esp-label">BILHETE</span><span class="loc-esp-val">${esc(o.bilhete)}</span></div>` : ''}${caixa('EMPRESA', o.empresa)}${caixa('PLACA', o.placa)}</div>` : ''}
+    <div class="trecho-cols">${col('Saída', o.partida, o.dataPartida, o.horaPartida)}${col('Chegada', o.destino, o.dataChegada, o.horaChegada)}</div>
+    ${o.informacoes ? `<div class="trecho-bottom"><div class="tbot-item"><div class="tbot-label">Informações</div><div class="tbot-val" style="white-space:pre-line;">${esc(o.informacoes)}</div></div></div>` : ''}</div>`).join('');
+}
 function htmlBagGeral(cfg) {
   if (!cfg.vis_baggeral || !D.bagGeral.length) return '';
   const bagTextColor = adjustColor(cfg.bag_accent, -30);
@@ -144,7 +155,7 @@ function aplicar(r, cfg) {
   if (DEFAULT_LOGO) q('#logo-img-wrap').innerHTML = `<img src="${DEFAULT_LOGO}" style="width:${cfg.logo_size}px;height:${cfg.logo_size}px;">`;
   // valor e pagamento: o sistema pode trocar esses dois blocos por um bloco só (KVRecibo.pagamento), com os dados do recebimento (D.pag)
   const pag = window.KVRecibo.pagamento && D.pag ? [() => window.KVRecibo.pagamento(D, cfg)] : [htmlValor, htmlPagamento];
-  q('#r-corpo').innerHTML = [htmlPassageiros, htmlLocalizador, htmlTrechos, htmlBagGeral, htmlHospedagens, htmlInfo, ...pag].map((f) => f(cfg)).join('');
+  q('#r-corpo').innerHTML = [htmlPassageiros, htmlLocalizador, htmlTrechos, htmlOnibus, htmlBagGeral, htmlHospedagens, htmlInfo, ...pag].map((f) => f(cfg)).join('');
 }
 function montar(el, dados, celular) {
   D = dados; el.innerHTML = MOLDE; const r = el.querySelector('#recibo');

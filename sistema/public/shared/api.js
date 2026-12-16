@@ -111,6 +111,7 @@
     orcamentos: () => obter('/api/orcamentos'),
     ponto: () => obter('/api/ponto'),
     empresa: () => obter('/api/empresa'),
+    recibos: () => obter('/api/recibos'),
     pessoas: () => obter('/api/pessoas'),
     clientes: () => obter('/api/clientes'),
     financeiro: () => obter('/api/financeiro'),

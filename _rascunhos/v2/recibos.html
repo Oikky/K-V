@@ -8,6 +8,7 @@
      Dados fictícios. Formulário e folha iguais ao passo Recibo da emissão (shared/recibo-folha.js, sem dados da empresa). -->
 <link rel="stylesheet" href="../../sistema/public/shared/base.css">
 <link rel="stylesheet" href="../../sistema/public/telas/emissao.css">
+<link rel="stylesheet" href="../../sistema/public/shared/recibo.css">
 <script src="https://cdn.jsdelivr.net/npm/lucide@0.469.0/dist/umd/lucide.min.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
@@ -191,7 +192,7 @@ const onibusHtml = (d) => (d.onibus || []).map((o, i) => `<div class="trecho oni
 // shortcut: a folha do sistema não tem lugar pro ônibus; aqui ele vai junto do pagamento e é movido pra depois do último voo
 // (antes do PDF ser tirado). No sistema de verdade vira um htmlOnibus na lista do aplicar() em recibo-folha.js.
 const moverOnibus = () => document.querySelectorAll('[data-onibus]').forEach((w) => { const c = w.closest('#r-corpo'), ult = c && [...c.querySelectorAll(':scope > .trecho')].pop() || c?.querySelector('.bloco-loc, .loc-bloco'); if (ult) { ult.after(...w.children); w.remove(); } else w.replaceWith(...w.children); });
-KVRecibo.pagamento = (d) => { queueMicrotask(moverOnibus); const k = contaPag(d.pag); return `<div data-onibus>${onibusHtml(d)}</div><div class="bloco pg-d"><div class="pg-d-cab"><span class="pg-rot">💰 PAGAMENTO</span><span class="pg-selo ${k.quit ? 'ok' : ''}">${k.selo}</span></div>
+KVRecibo.pagamento = (d) => { const k = contaPag(d.pag); return `<div class="bloco pg-d"><div class="pg-d-cab"><span class="pg-rot">💰 PAGAMENTO</span><span class="pg-selo ${k.quit ? 'ok' : ''}">${k.selo}</span></div>
   <div class="pg-l"><span>Valor da viagem</span><i></i><b>${brl(k.t)}</b></div><div class="pg-l"><span>Forma de pagamento</span><i></i><b>${esc(k.forma)}</b></div>
   ${k.pg && !k.quit ? `<div class="pg-l"><span>Já pago</span><i></i><b>− ${brl(k.pg)}</b></div>` : ''}
   <div class="pg-d-tot"><span class="pg-rot">${k.quit ? 'PAGAMENTO QUITADO' : k.pg ? 'FALTA PAGAR' : 'TOTAL A PAGAR'}</span><b>${brl(k.quit ? k.t : k.falta)}</b></div></div>`; };

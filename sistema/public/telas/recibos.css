@@ -1,0 +1,37 @@
+/* Tela Recibos (rascunho v2/recibos.html, versão A): lista por mês; o recibo abre numa janela larga.
+   O formulário e a folha usam shared/recibo.css. */
+.topo .rc-qtd { padding: 3px 10px; border-radius: 99px; background: var(--surface-2); color: var(--text-2); font-weight: 700; font-size: 13px; }
+.topo .rc-novo { margin-left: auto; }
+.rc-filtros { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 20px; }
+.rc-filtros .busca-wrap { flex: 1; min-width: 220px; } .rc-filtros .busca { width: 100%; }
+.rc-mes { display: flex; align-items: baseline; gap: 10px; margin: 26px 0 10px; } .rc-mes:first-of-type { margin-top: 0; }
+.rc-mes h2 { font-size: 17px; } .rc-mes small { color: var(--text-3); font-weight: 600; }
+.rc-lista { display: grid; gap: 6px; }
+.rc-lin { display: grid; grid-template-columns: 54px minmax(0, 1.6fr) minmax(0, 1fr) 140px 120px 110px; align-items: center; gap: 14px; width: 100%; padding: 10px 16px 10px 10px;
+  border-radius: 16px; background: var(--surface-1); border: 1px solid var(--line); cursor: pointer; text-align: left; color: inherit; font: inherit; transition: background .15s, transform .15s cubic-bezier(0.23, 1, 0.32, 1); }
+.rc-lin:hover { background: var(--surface-2); } .rc-lin:active { transform: scale(.995); }
+.rc-lin > span { min-width: 0; }
+.rc-dia { display: grid; place-items: center; height: 46px; border-radius: 12px; background: var(--surface-2); line-height: 1; }
+.rc-dia b { font-size: 18px; } .rc-dia small { font-size: 10.5px; color: var(--text-3); text-transform: uppercase; font-weight: 700; margin-top: 3px; }
+.rc-nome b, .rc-nome small, .rc-rota { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rc-nome small { color: var(--text-3); } .rc-rota { color: var(--text-2); font-weight: 600; }
+.rc-valor { font-weight: 700; text-align: right; }
+.rc-origem, .rc-selo { display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 9px; border-radius: 99px; font-size: 11.5px; font-weight: 700; white-space: nowrap; }
+.rc-origem { background: var(--surface-2); color: var(--text-2); } .rc-origem svg { width: 13px; } .rc-origem.orc { background: rgb(234 153 64 / .14); color: var(--orange); }
+.rc-selo:empty { display: none; }
+.rc-selo.pago { background: rgb(108 163 162 / .18); color: #8fd0ce; } .rc-selo.falta { background: rgb(234 153 64 / .16); color: var(--orange); }
+[data-theme="claro"] .rc-selo.pago { color: #3f7d7b; }
+
+.rc-janela { width: min(1240px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); }
+.rc-janela .corpo { padding-bottom: 20px; }
+.rc-janela .r-prev { height: calc(100dvh - 210px); }
+.rc-j-tit { display: flex; align-items: baseline; gap: 10px; min-width: 0; } .rc-j-tit b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rc-faixa { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 12px; background: rgb(234 153 64 / .1); color: var(--text-2); font-size: 13px; }
+.rc-faixa svg { width: 16px; flex: none; color: var(--orange); } .rc-faixa a { color: var(--orange); font-weight: 700; margin-left: auto; }
+
+@media (max-width: 760px) {
+  .rc-lin { grid-template-columns: 46px minmax(0, 1fr) auto; row-gap: 4px; }
+  .rc-rota, .rc-orig { display: none; }
+  .rc-lin .rc-valor { grid-row: 1; grid-column: 3; } .rc-lin .rc-selo { grid-column: 3; justify-self: end; }
+  .rc-janela { width: 100vw; max-width: 100vw; max-height: 100dvh; height: 100dvh; border-radius: 0; }
+}

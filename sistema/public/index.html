@@ -7,6 +7,7 @@
        agenda           Agenda: tudo que tem data (voos, dinheiro, pontos) (quem vê: dono)  →  telas/agenda.js e telas/agenda.css
        financeiro       Financeiro do mês (vendas, lucro, a receber, custos, folha, estoque) (quem vê: dono)  →  telas/financeiro.js e telas/financeiro.css
        orcamentos       Fila de orçamentos (quem vê: todos)  →  telas/orcamentos.js e telas/orcamentos.css
+       recibos          Recibos: todos por mês, os do orçamento e os avulsos (quem vê: todos)  →  telas/recibos.js e telas/recibos.css
        novo-orcamento   Novo orçamento (dono, ou quem pesquisa se liberado) e ?editar=N (todos) →  telas/novo-orcamento.js e telas/novo-orcamento.css
        orcamento        Pesquisa de voos de um orçamento (quem vê: todos)  →  telas/orcamento.js e telas/orcamento.css
        proposta         Proposta (combinações e mensagem) (quem vê: dono)  →  telas/proposta.js e telas/proposta.css
@@ -45,22 +46,24 @@
        pessoa-form.js  janela de nova pessoa / editar dados
        opcao-form.js   formulário da opção de voo (tela de pesquisa e barra da extensão usam o mesmo)
        recibo-folha.js a folha do recibo (desenho e PDF do recibo-kv, sem os dados da empresa, que vêm do banco)
-       recibo.js       o passo Recibo da emissão: monta os dados do orçamento, formulário, prévia e Baixar PDF
+       recibo.js       formulário, prévia e Baixar PDF do recibo (passo Recibo da emissão e aba Recibos); estilo em recibo.css
      O servidor (o que grava e o que cada papel pode ver) fica em sistema/src/. -->
 <html lang="pt-BR" data-theme="escuro">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>K&amp;V</title>
 <link rel="stylesheet" href="shared/base.css?r=19">
+<link rel="stylesheet" href="shared/recibo.css?r=1">
 <link rel="stylesheet" href="telas/painel.css?r=1" data-tela="painel" media="not all">
 <link rel="stylesheet" href="telas/agenda.css?r=1" data-tela="agenda" media="not all">
 <link rel="stylesheet" href="telas/financeiro.css?r=2" data-tela="financeiro" media="not all">
 <link rel="stylesheet" href="telas/orcamentos.css?r=6" data-tela="orcamentos" media="not all">
+<link rel="stylesheet" href="telas/recibos.css?r=1" data-tela="recibos" media="not all">
 <link rel="stylesheet" href="telas/novo-orcamento.css?r=5" data-tela="novo-orcamento" media="not all">
 <link rel="stylesheet" href="telas/orcamento.css?r=12" data-tela="orcamento" media="not all">
 <link rel="stylesheet" href="telas/proposta.css?r=5" data-tela="proposta" media="not all">
 <link rel="stylesheet" href="telas/fechamento.css?r=4" data-tela="fechamento" media="not all">
-<link rel="stylesheet" href="telas/emissao.css?r=5" data-tela="emissao" media="not all">
+<link rel="stylesheet" href="telas/emissao.css?r=6" data-tela="emissao" media="not all">
 <link rel="stylesheet" href="telas/contas.css?r=1" data-tela="contas" media="not all">
 <link rel="stylesheet" href="telas/conta.css?r=2" data-tela="conta" media="not all">
 <link rel="stylesheet" href="telas/entrada.css?r=1" data-tela="entrada" media="not all">
@@ -78,7 +81,7 @@
 <body>
 <script src="https://cdn.jsdelivr.net/npm/lucide@0.469.0/dist/umd/lucide.min.js"></script>
 <script src="shared/rota.js?r=3"></script>
-<script src="shared/api.js?r=14"></script>
+<script src="shared/api.js?r=15"></script>
 <script src="shared/orc.js?r=11"></script>
 <script src="shared/proposta.js?r=9"></script>
 <script src="shared/resumo.js?r=9"></script>
@@ -86,18 +89,19 @@
 <script src="shared/contas.js?r=5"></script>
 <script src="shared/pessoas.js?r=3"></script>
 <script src="shared/ponto.js?r=2"></script>
-<script src="shared/shell.js?r=17"></script>
+<script src="shared/shell.js?r=18"></script>
 <script src="shared/combo.js?r=3"></script>
 <script src="shared/pessoa-form.js?r=3"></script>
 <script src="shared/opcao-form.js?r=6"></script>
 <script src="shared/sky.js?r=3"></script>
 <script src="shared/calendario.js?r=1"></script>
-<script src="shared/recibo-folha.js?r=1"></script>
-<script src="shared/recibo.js?r=1"></script>
+<script src="shared/recibo-folha.js?r=2"></script>
+<script src="shared/recibo.js?r=2"></script>
 <script src="telas/painel.js?r=3"></script>
 <script src="telas/agenda.js?r=2"></script>
 <script src="telas/financeiro.js?r=2"></script>
 <script src="telas/orcamentos.js?r=9"></script>
+<script src="telas/recibos.js?r=1"></script>
 <script src="telas/novo-orcamento.js?r=8"></script>
 <script src="telas/orcamento.js?r=27"></script>
 <script src="telas/proposta.js?r=11"></script>

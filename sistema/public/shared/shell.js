@@ -7,6 +7,7 @@
   const ITENS = [
     { id: 'painel', nome: 'Painel', icone: 'layout-dashboard', href: 'painel.html' },
     { id: 'orcamentos', nome: 'Orçamentos', icone: 'plane', href: 'orcamentos.html' },
+    { id: 'recibos', nome: 'Recibos', icone: 'receipt-text', href: 'recibos.html' },
     { id: 'contas', nome: 'Contas de pontos', icone: 'wallet', href: 'contas.html', soDono: true },
     { id: 'clientes', nome: 'Clientes', icone: 'users', href: 'clientes.html', soDono: true },
     { id: 'agenda', nome: 'Agenda', icone: 'calendar-days', href: 'agenda.html', soDono: true },
