@@ -24,6 +24,13 @@ const json = (dados, status = 200) => new Response(JSON.stringify(dados), {
   status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' },
 });
 
+const semAcesso = () => new Response(`<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>K&V</title>
+<body style="font-family:system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;margin:0;text-align:center;padding:24px">
+<div><h1 style="font-size:1.25rem">Seu e-mail não tem acesso ao sistema</h1><p>Peça pra quem cuida do sistema te cadastrar.</p>
+<p><a href="/cdn-cgi/access/logout">Entrar com outra conta</a></p></div></body></html>`, {
+  status: 403, headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' },
+});
+
 export default {
   async fetch(req, env, ctx) {
     const url = new URL(req.url);
@@ -68,6 +75,9 @@ export default {
         return json({ erro: 'Erro no servidor. Tente de novo.' }, 500);
       }
     }
+
+    // o Access deixa entrar qualquer conta Google; quem não está cadastrado (e ativo) não vê nem as telas
+    if (!(await usuarioDa(req, env))) return semAcesso();
 
     // página única: endereço de tela (/orcamento.html?id=4) que não é arquivo abre o index.html, e a tela certa é escolhida lá
     const r = await env.ASSETS.fetch(req);
