@@ -3,57 +3,62 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Botões do recibo · K&amp;V (rascunho A/B/C)</title>
-<!-- RASCUNHO DESCARTÁVEL: botões "Adicionar trecho / ônibus / hospedagem" do recibo só com o ícone; o nome aparece ao passar o mouse,
-     sem quebrar a linha. A = pílula que abre de lado (ícone de linha), B = igual com emoji, C = balãozinho em cima (o botão não muda). -->
+<title>Botões do recibo · K&amp;V (rascunho)</title>
+<!-- RASCUNHO DESCARTÁVEL: botões "Adicionar trecho / ônibus / hospedagem" do recibo. Escolhido o A (só ícone, abre com o nome),
+     agora no jeito da referência do usuário: uma barra com blocos quadrados que ocupam a linha toda; o do mouse cresce e mostra o nome,
+     os outros encolhem (a linha nunca quebra). -->
 <link rel="stylesheet" href="../../sistema/public/shared/base.css">
-<link rel="stylesheet" href="../../sistema/public/shared/recibo.css">
 <script src="https://cdn.jsdelivr.net/npm/lucide@0.469.0/dist/umd/lucide.min.js"></script>
 <style>
   :root { --eo: cubic-bezier(0.23, 1, 0.32, 1); }
   body { font-size: 14px; padding: 32px; }
-  .palco { display: grid; grid-template-columns: repeat(3, 360px); gap: 28px; align-items: start; }
-  .palco h2 { font-size: 15px; margin-bottom: 4px; } .palco p { color: var(--text-3); font-size: 12.5px; margin: 0 0 12px; }
-  .col { display: flex; flex-direction: column; gap: 10px; }
+  .palco { display: flex; gap: 40px; align-items: start; flex-wrap: wrap; }
+  .col { display: flex; flex-direction: column; gap: 10px; width: 360px; }
+  .col.estreita { width: 300px; }
+  .col h2 { font-size: 15px; } .col p { color: var(--text-3); font-size: 12.5px; margin: 0 0 6px; }
   .falso { height: 54px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface-1); display: flex; align-items: center; padding: 0 14px; color: var(--text-3); font-weight: 700; font-size: 13px; }
 
-  /* a linha nunca quebra: os botões só andam pro lado quando um abre */
-  .adds { display: flex; gap: 8px; flex-wrap: nowrap; }
-  .ad { display: inline-flex; align-items: center; height: 40px; padding: 0 11px; border-radius: 99px; border: 1px solid var(--line); background: var(--surface-1);
-    color: var(--text); font: inherit; font-weight: 700; font-size: 13px; cursor: pointer; white-space: nowrap; position: relative;
-    transition: background .15s, border-color .15s, transform .12s var(--eo); }
-  .ad:hover { background: var(--surface-2); border-color: var(--orange); } .ad:active { transform: scale(.96); }
-  .ad svg { width: 17px; height: 17px; flex: none; }
-  .ad .em { font-size: 16px; line-height: 1; width: 17px; text-align: center; }
-
-  /* A e B: o nome abre de lado, dentro do botão */
-  .abre .rot { display: inline-block; max-width: 0; opacity: 0; overflow: hidden; margin-left: 0;
-    transition: max-width .32s var(--eo), opacity .2s ease, margin-left .32s var(--eo); }
-  .abre .ad:hover .rot, .abre .ad:focus-visible .rot { max-width: 170px; opacity: 1; margin-left: 8px; }
-
-  /* C: balãozinho em cima, o botão fica do mesmo tamanho */
-  .balao .rot { position: absolute; bottom: calc(100% + 8px); left: 50%; translate: -50% 4px; padding: 5px 10px; border-radius: 8px; background: var(--surface-3);
-    color: var(--text); font-size: 12.5px; opacity: 0; pointer-events: none; transition: opacity .15s, translate .2s var(--eo); }
-  .balao .ad:hover .rot, .balao .ad:focus-visible .rot { opacity: 1; translate: -50% 0; }
-
-  @media (prefers-reduced-motion: reduce) { .abre .rot, .balao .rot, .ad { transition: none; } }
-  /* celular não tem "passar o mouse": o nome aparece direto, numa linha, menor */
-  @media (hover: none) {
-    .palco { grid-template-columns: 1fr; }
-    .abre .rot { max-width: none; opacity: 1; margin-left: 6px; font-size: 12px; }
-    .abre .pre { display: none; } .abre .rot::before { content: '+ '; }
-    .abre .ad { padding: 0 10px; }
-    .balao .rot { display: none; }
+  /* a barra: fundo com borda, blocos iguais dividindo a linha */
+  .adds { display: flex; gap: 6px; padding: 6px; border-radius: 20px; background: var(--surface-1); border: 1px solid var(--line); }
+  .ad { flex: 1 1 0; min-width: 0; display: flex; align-items: center; justify-content: center; height: 48px; padding: 0 12px; border-radius: 14px; border: 0;
+    background: var(--surface-2); color: var(--text); font: inherit; font-weight: 700; font-size: 13.5px; cursor: pointer; white-space: nowrap; overflow: hidden;
+    transition: flex-grow .38s var(--eo), background .15s, transform .12s var(--eo); }
+  .ad svg { width: 20px; height: 20px; flex: none; }
+  .ad .rot { max-width: 0; opacity: 0; overflow: hidden; margin-left: 0; transition: max-width .38s var(--eo), opacity .2s ease, margin-left .38s var(--eo); }
+  .ad:active { transform: scale(.97); }
+  /* passou o mouse (ou chegou pelo Tab): esse bloco cresce e mostra o nome; os outros encolhem até ficar só o ícone */
+  @media (hover: hover) {
+    .ad:hover, .ad:focus-visible { flex-grow: 12; background: var(--surface-3); } /* 12: cabe "Adicionar hospedagem" até no formulário de 300 px; os outros ficam só com o ícone */
+    .ad:hover .rot, .ad:focus-visible .rot { max-width: 180px; opacity: 1; margin-left: 9px; }
   }
-  @media (max-width: 760px) { body { padding: 16px; } .palco { grid-template-columns: 1fr; } }
+  .ad:focus-visible { outline: 2px solid var(--orange); outline-offset: 1px; }
+  @media (prefers-reduced-motion: reduce) { .ad, .ad .rot { transition: none; } }
+
+  /* celular: sem "passar o mouse"; ícone em cima e o nome curto embaixo, os três do mesmo tamanho */
+  @media (hover: none) {
+    .ad { flex-direction: column; height: 58px; gap: 3px; }
+    .ad .rot { max-width: none; opacity: 1; margin: 0; font-size: 11.5px; font-weight: 600; color: var(--text-2); }
+    .ad .pre { display: none; }
+  }
+  @media (max-width: 760px) { body { padding: 16px; } .col, .col.estreita { width: 100%; } }
 </style>
 </head>
 <body>
 <div class="palco">
   <section class="col">
-    <div><h2>A · pílula com ícone</h2><p>Só o ícone; passando o mouse, o botão abre de lado com o nome.</p></div>
+    <div><h2>Formulário na largura normal (360 px)</h2><p>Passe o mouse nos blocos.</p></div>
     <div class="falso">Trecho 1</div>
-    <div class="adds abre">
+    <div class="adds">
+      <button class="ad" aria-label="Adicionar trecho"><i data-lucide="plane-takeoff"></i><span class="rot"><span class="pre">Adicionar </span>trecho</span></button>
+      <button class="ad" aria-label="Adicionar ônibus"><i data-lucide="bus"></i><span class="rot"><span class="pre">Adicionar </span>ônibus</span></button>
+      <button class="ad" aria-label="Adicionar hospedagem"><i data-lucide="hotel"></i><span class="rot"><span class="pre">Adicionar </span>hospedagem</span></button>
+    </div>
+    <div class="falso">Bagagem e informações</div>
+  </section>
+  <section class="col estreita">
+    <div><h2>Formulário mais estreito (300 px)</h2><p>A menor largura que o formulário chega no PC.</p></div>
+    <div class="falso">Trecho 1</div>
+    <div class="adds">
       <button class="ad" aria-label="Adicionar trecho"><i data-lucide="plane-takeoff"></i><span class="rot"><span class="pre">Adicionar </span>trecho</span></button>
       <button class="ad" aria-label="Adicionar ônibus"><i data-lucide="bus"></i><span class="rot"><span class="pre">Adicionar </span>ônibus</span></button>
       <button class="ad" aria-label="Adicionar hospedagem"><i data-lucide="hotel"></i><span class="rot"><span class="pre">Adicionar </span>hospedagem</span></button>
@@ -61,22 +66,11 @@
     <div class="falso">Bagagem e informações</div>
   </section>
   <section class="col">
-    <div><h2>B · pílula com emoji</h2><p>Igual à A, com os emojis da folha do recibo.</p></div>
+    <div><h2>No orçamento (sem "Adicionar trecho")</h2><p>Os trechos vêm do orçamento; ficam dois blocos.</p></div>
     <div class="falso">Trecho 1</div>
-    <div class="adds abre">
-      <button class="ad" aria-label="Adicionar trecho"><span class="em" aria-hidden="true">✈️</span><span class="rot"><span class="pre">Adicionar </span>trecho</span></button>
-      <button class="ad" aria-label="Adicionar ônibus"><span class="em" aria-hidden="true">🚌</span><span class="rot"><span class="pre">Adicionar </span>ônibus</span></button>
-      <button class="ad" aria-label="Adicionar hospedagem"><span class="em" aria-hidden="true">🏨</span><span class="rot"><span class="pre">Adicionar </span>hospedagem</span></button>
-    </div>
-    <div class="falso">Bagagem e informações</div>
-  </section>
-  <section class="col">
-    <div><h2>C · balão em cima</h2><p>O botão não muda de tamanho; o nome aparece num balãozinho.</p></div>
-    <div class="falso">Trecho 1</div>
-    <div class="adds balao">
-      <button class="ad" aria-label="Adicionar trecho"><i data-lucide="plane-takeoff"></i><span class="rot" aria-hidden="true">Adicionar trecho</span></button>
-      <button class="ad" aria-label="Adicionar ônibus"><i data-lucide="bus"></i><span class="rot" aria-hidden="true">Adicionar ônibus</span></button>
-      <button class="ad" aria-label="Adicionar hospedagem"><i data-lucide="hotel"></i><span class="rot" aria-hidden="true">Adicionar hospedagem</span></button>
+    <div class="adds">
+      <button class="ad" aria-label="Adicionar ônibus"><i data-lucide="bus"></i><span class="rot"><span class="pre">Adicionar </span>ônibus</span></button>
+      <button class="ad" aria-label="Adicionar hospedagem"><i data-lucide="hotel"></i><span class="rot"><span class="pre">Adicionar </span>hospedagem</span></button>
     </div>
     <div class="falso">Bagagem e informações</div>
   </section>
