@@ -18,10 +18,10 @@
         ${linha1 ? `<span class="sky-obs">${esc(linha1)}${String(s.texto).includes('\n') ? ' …' : ''}</span>` : ''}</button>`; }).join('')}</div>`;
   }
 
-  // um popup só pra página toda, criado na primeira vez
+  // um popup só pra página toda, criado na primeira vez (e de novo se a troca de tela apagou ele, rota.js)
   let dlg = null, aberto = null;
   function popup() {
-    if (dlg) return dlg;
+    if (dlg && dlg.isConnected) return dlg;
     dlg = document.createElement('dialog'); dlg.className = 'janela sky-dlg'; document.body.append(dlg);
     dlg.addEventListener('click', (e) => { if (e.target === dlg || e.target.closest('[data-sky-fechar]')) dlg.close(); });
     // grava ao sair do campo (change); o objeto do orçamento já fica com o valor novo e o resumo é redesenhado

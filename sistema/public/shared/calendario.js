@@ -11,7 +11,8 @@
 
   let dlg = null;
   function abrir({ dias = [], min = '', titulo = 'Dias', sub = '', max = 32, aoPronto }) {
-    if (!dlg) { dlg = document.createElement('dialog'); dlg.className = 'janela cal-dlg'; dlg.setAttribute('aria-label', 'Escolher os dias'); document.body.append(dlg); }
+    // trocar de tela apaga as janelas da página (rota.js): aí cria outra
+    if (!dlg || !dlg.isConnected) { dlg = document.createElement('dialog'); dlg.className = 'janela cal-dlg'; dlg.setAttribute('aria-label', 'Escolher os dias'); document.body.append(dlg); }
     let sel = new Set(dias), aviso = '';
     const base = (dias.slice().sort()[0] || O.isoDia(new Date())).slice(0, 7) + '-01';
     let mes0 = base < (min || '').slice(0, 7) + '-01' ? (min.slice(0, 7) + '-01') : base;

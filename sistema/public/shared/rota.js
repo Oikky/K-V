@@ -20,6 +20,7 @@
   function sair() {
     if (!atual) return;
     atual.limpar.forEach((f) => { try { f(); } catch (e) {} });
+    // janela guardada por um módulo de shared/ (calendário, sky) precisa conferir dlg.isConnected antes de reusar
     document.querySelectorAll('body > dialog').forEach((d) => { try { d.close(); } catch (e) {} d.remove(); });
     document.querySelectorAll('.rail-cron, p.carregando').forEach((e) => e.remove());
     atual = null;
