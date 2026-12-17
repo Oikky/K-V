@@ -9,6 +9,7 @@
   // R$ com espaço comum (o toLocaleString põe um espaço que não quebra, e no WhatsApp isso cola estranho)
   const brl = (c) => O.fmt.brl(c).replace(/\s/g, ' ');
   const nomeSite = (s) => (s === 'TudoAzul' ? 'Azul' : s);
+  const CIA_DO_SITE = { Latam: 'Latam', TudoAzul: 'Azul' };
   const lugar = (cod) => { const c = O.cidadeCurta(cod); return c === cod ? cod : `${c} ${cod}`; };
   const dataLonga = (iso) => iso.split('-').reverse().join('/');
   // "06:10 +1": chega N dias depois da saída
@@ -32,7 +33,8 @@
     const t = o.trechos[op.trecho], prog = O.site(op.site).programa;
     const vm = prog ? O.valorMilhaPadrao(prog) : 0, junta = taxaJunta(op), taxa = junta ? 0 : op.taxa || 0;
     const valor = (milhas) => brl(Math.round(milhas * vm / 1e4) + taxa);
-    const cia = [op.cia && op.cia !== op.site ? op.cia : '', op.voo].filter(Boolean).join(' · ');
+    // companhia igual ao site: no site da própria companhia (Latam, TudoAzul) ela aparece; nos outros (Smiles...) é só o site
+    const cia = [op.cia === op.site ? CIA_DO_SITE[op.site] : op.cia, op.voo].filter(Boolean).join(' · ');
     const linhas = ['', `${KVProp.nomeTrecho(o, op.trecho, true)}:`];
     if (cia) linhas.push(`(${cia})`);
     if (op.consolidadora) linhas.push(`- Consolidadora: ${op.consolidadora}`);
