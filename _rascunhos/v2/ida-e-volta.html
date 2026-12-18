@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Consolidadora: ida e volta juntas · K&amp;V</title>
-<!-- RASCUNHO DESCARTÁVEL: lançar ida e volta da consolidadora de uma vez (?v=1|2|3). Dados fictícios.
-     1 = uma folha com os dois voos em sequência; 2 = dois passos (um voo por vez); 3 = igual ao site (linha por voo). -->
+<!-- RASCUNHO DESCARTÁVEL: lançar ida e volta da consolidadora de uma vez (?v=2|3; a 1, uma folha só, foi descartada). Dados fictícios.
+     2 = dois passos (um voo por vez); 3 = igual ao site (linha por voo). -->
 <link rel="stylesheet" href="../../sistema/public/shared/base.css">
 <script src="https://cdn.jsdelivr.net/npm/lucide@0.469.0/dist/umd/lucide.min.js"></script>
 <style>
@@ -211,9 +211,9 @@
 const $ = (s) => document.querySelector(s);
 const icones = () => lucide.createIcons({ attrs: { 'stroke-width': 2 } });
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const VERSOES = { 1: 'Uma folha', 2: 'Dois passos', 3: 'Igual ao site' };
+const VERSOES = { 2: 'Dois passos', 3: 'Igual ao site' };
 const q = new URLSearchParams(location.search);
-let ver = VERSOES[q.get('v')] ? q.get('v') : '1';
+let ver = VERSOES[q.get('v')] ? q.get('v') : '2';
 
 // orçamento fictício: ida e volta, 1 adulto (igual ao print)
 const orc = { id: 231, cliente: 'Marina Duarte', pax: '1 adulto',
@@ -287,11 +287,6 @@ function pernaCampos(ti) {
 const pernaTitulo = (ti) => { const t = orc.trechos[ti]; return `<b>${t.nome} · ${t.de} → ${t.para}</b><small>${t.txt}${ti !== trecho ? ' · cria sozinho no outro trecho' : ''}</small>`; };
 
 // ---------- as três versões ----------
-function corpo1() {
-  const [a, b] = ordem();
-  const bloco = (ti, n) => `<section class="bloco ${pernaOk(f.pernas[ti]) ? 'ok' : ''}" data-bloco="${ti}"><div class="bloco-t"><span class="n">${pernaOk(f.pernas[ti]) ? '<i data-lucide="check"></i>' : n}</span><span class="t">${pernaTitulo(ti)}</span></div>${pernaCampos(ti)}</section>`;
-  return `${juntoHtml()}${topoHtml()}${bloco(a, 1)}<div class="elo"><i data-lucide="link-2"></i>mesma compra</div>${bloco(b, 2)}${valorHtml()}${notasHtml()}`;
-}
 function corpo2() {
   const ord = ordem(), ti = ord[passo];
   return `${juntoHtml()}${topoHtml()}
@@ -319,7 +314,7 @@ function corpoSo() {
 
 function folhaHtml() {
   const so = !junto, ultimo = ver !== '2' || passo === 1 || so;
-  const b = so ? corpoSo() : ver === '1' ? corpo1() : ver === '2' ? corpo2() : corpo3();
+  const b = so ? corpoSo() : ver === '2' ? corpo2() : corpo3();
   const sub = so ? `${orc.trechos[trecho].de} → ${orc.trechos[trecho].para} · ${orc.pax}` : `Ida e volta · ${orc.pax}`;
   const botao = ultimo ? `<button class="bt pri" data-salvar><i data-lucide="check"></i>${so ? 'Salvar' : 'Salvar ida e volta'}</button>`
     : `<button class="bt pri" data-prox>Próximo: ${orc.trechos[ordem()[1]].nome.toLowerCase()}<i data-lucide="arrow-right"></i></button>`;
