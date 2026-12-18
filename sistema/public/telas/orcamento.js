@@ -251,7 +251,7 @@ KVTelas['orcamento'] = function () {
       conf.close();
       if (b.dataset.c === 'descartar') { inicial = null; rascunho = rascunho && { site: rascunho.site, data: rascunho.data }; fecharJanela(); }
       if (b.dataset.c === 'salvar') { const eraEdicao = !!editando; const ok = await salvarOp(); if (ok && !eraEdicao) { inicial = null; fecharJanela(); } }
-      if (b.dataset.c === 'continuar') { const f = dlg.querySelector('[data-f="sai"]'); if (f) f.focus(); }
+      if (b.dataset.c === 'continuar') { const f = dlg.querySelector('[data-f$="sai"]'); if (f) f.focus(); }
     });
     conf.showModal(); KVShell.icones(); conf.querySelector('[data-c="salvar"]').focus();
   }
@@ -261,12 +261,14 @@ KVTelas['orcamento'] = function () {
   // o formulário da opção é o mesmo da barra da extensão: shared/opcao-form.js
   function formOp() {
     const t = o.trechos[trechoSel()];
-    return `<div class="form-op">${KVOpcao.html(t, rascunho || {}, { dia: KVShell.param('dia'), idas: KVOpcao.idasPara(o, trechoSel(), editando) })}
+    return `<div class="form-op">${KVOpcao.html(t, rascunho || {}, { dia: KVShell.param('dia'), idas: KVOpcao.idasPara(o, trechoSel(), editando), o, ti: trechoSel(), editando })}
       <span class="lanc">${editando ? 'Enter salva a alteração.' : 'Enter salva e deixa o painel aberto pra próxima. Site e dia continuam.'}</span></div>`;
   }
   const lerCampos = () => KVOpcao.ler(dlg);
   async function salvarOp() {
     const v = lerCampos(), t = o.trechos[trechoSel()];
+    const par = !editando && KVOpcao.parDe(o, trechoSel());
+    if (KVOpcao.junto(v, par)) return salvarPar(v, par);
     const { erros, dados: d } = KVOpcao.montar(v, t);
     dlg.querySelectorAll('[data-f]').forEach((el) => el.classList.toggle('erro', erros.includes(el.dataset.f)));
     if (erros.length) { dlg.querySelector(`[data-f="${erros[0]}"]`).focus(); return false; }
@@ -288,22 +290,36 @@ KVTelas['orcamento'] = function () {
     dlg.querySelector('[data-f="sai"]').focus();
     return true;
   }
+  // consolidadora: ida e volta juntas, numa ação só; cada uma vai pro seu trecho
+  async function salvarPar(v, par) {
+    const { erros, ida, volta } = KVOpcao.montarPar(v, o, par);
+    dlg.querySelectorAll('[data-f]').forEach((el) => el.classList.toggle('erro', erros.includes(el.dataset.f)));
+    if (erros.length) { dlg.querySelector(`[data-f="${erros[0]}"]`).focus(); return false; }
+    const botao = dlg.querySelector('[data-salvar]'); if (botao) botao.disabled = true;
+    const r = await fazer('op.salvarPar', { orcamento: o.id, ida, volta });
+    if (!r) { if (botao) botao.disabled = false; return false; }
+    ultimaNova = par[0] === trechoSel() ? r.ida : r.volta; salvasAgora++;
+    rascunho = { site: v.site, consolidadora: v.consolidadora };
+    render(); abrirNova(); marcarLimpo();
+    dlg.querySelector('[data-salvas]').innerHTML = `<i data-lucide="check" style="width:16px;height:16px"></i>Ida e volta salvas juntas · ${ida.sai} e ${volta.sai}`;
+    KVShell.icones();
+    return true;
+  }
   function abrirNova() {
     const t = o.trechos[trechoSel()];
     dlg.className = 'janela lateral';
     dlg.innerHTML = cab(editando ? 'Editar opção' : 'Nova opção', `${t.de} → ${t.para} · ${O.fmtPax(o.passageiros)}`) + `<div class="corpo">${formOp()}</div>
-      <footer><span class="salvas" data-salvas></span><button class="btn primario" data-salvar><i data-lucide="check"></i>${editando ? 'Salvar alteração' : 'Salvar'} <kbd>Enter</kbd></button></footer>`;
+      <footer><span class="salvas" data-salvas></span><button class="btn primario" data-salvar><i data-lucide="check"></i>${editando ? 'Salvar alteração' : KVOpcao.junto(rascunho || {}, KVOpcao.parDe(o, trechoSel())) ? 'Salvar ida e volta' : 'Salvar'} <kbd>Enter</kbd></button></footer>`;
     dlg.querySelectorAll('[data-x]').forEach((b) => b.onclick = tentarFechar);
     dlg.querySelector('[data-salvar]').onclick = salvarOp;
     dlg.querySelector('[data-f="site"]').onchange = () => { rascunho = lerCampos(); abrirNova(); KVShell.icones(); dlg.querySelector('[data-f="site"]').focus(); };
-    const inc = dlg.querySelector('[data-f="inclusaEm"]');
-    if (inc) inc.onchange = () => { rascunho = lerCampos(); abrirNova(); KVShell.icones(); dlg.querySelector('[data-f="inclusaEm"]').focus(); };
+    // campos que mudam o formulário: valor na ida, ida e volta juntas, dia (o "Chega no dia" mostra as datas)
+    dlg.querySelectorAll('[data-f="inclusaEm"], [data-f="junto"], [data-f$="data"]').forEach((el) => el.addEventListener('change', () => {
+      const f = el.dataset.f; rascunho = lerCampos(); abrirNova(); KVShell.icones(); const n = dlg.querySelector(`[data-f="${f}"]`); if (n) n.focus(); }));
     dlg.querySelectorAll('[data-f], [data-esc]').forEach((el) => el.addEventListener('input', () => { rascunho = lerCampos(); }));
-    // dia diferente muda as datas do "Chega no dia"
-    dlg.querySelector('[data-f="data"]').addEventListener('change', () => { rascunho = lerCampos(); abrirNova(); KVShell.icones(); dlg.querySelector('[data-f="data"]').focus(); });
-    const poe = dlg.querySelector('[data-poe-esc]');
-    if (poe) poe.onclick = () => { rascunho = lerCampos(); rascunho.escalasOnde.push(['', '']); abrirNova(); KVShell.icones(); dlg.querySelector(`[data-esc="${rascunho.escalasOnde.length - 1}"][data-q="l"]`).focus(); };
-    dlg.querySelectorAll('[data-tira-esc]').forEach((b) => b.onclick = () => { rascunho = lerCampos(); rascunho.escalasOnde.splice(+b.dataset.tiraEsc, 1); abrirNova(); KVShell.icones(); const p2 = dlg.querySelector('[data-poe-esc]'); if (p2) p2.focus(); });
+    // escalas: cada voo (ou a ida e a volta, juntas) tem a sua lista
+    dlg.querySelectorAll('[data-poe-esc]').forEach((b) => b.onclick = () => { rascunho = lerCampos(); const foco = KVOpcao.poeEsc(rascunho, b.dataset.poeEsc); abrirNova(); KVShell.icones(); dlg.querySelector(foco).focus(); });
+    dlg.querySelectorAll('[data-tira-esc]').forEach((b) => b.onclick = () => { rascunho = lerCampos(); const foco = KVOpcao.tiraEsc(rascunho, b.dataset.tiraEsc); abrirNova(); KVShell.icones(); const p2 = dlg.querySelector(foco); if (p2) p2.focus(); });
     // Enter salva (no campo de observações, pula linha)
     dlg.onkeydown = (e) => { if (e.key === 'Enter' && !['BUTTON', 'TEXTAREA'].includes(e.target.tagName)) { e.preventDefault(); salvarOp(); } };
   }
@@ -311,7 +327,7 @@ KVTelas['orcamento'] = function () {
   function sincJanela() {
     const j = KVShell.param('janela');
     if (j === 'nova' && podeLancar()) {
-      if (!dlg.open || !dlg.classList.contains('lateral')) { abrirNova(); marcarLimpo(); if (!dlg.open) dlg.showModal(); KVShell.icones(); dlg.querySelector(rascunho && rascunho.sai ? '[data-f="data"]' : '[data-f="sai"]').focus(); }
+      if (!dlg.open || !dlg.classList.contains('lateral')) { abrirNova(); marcarLimpo(); if (!dlg.open) dlg.showModal(); KVShell.icones(); dlg.querySelector(rascunho && rascunho.sai ? '[data-f$="data"]' : '[data-f$="sai"]').focus(); }
       return;
     }
     dlg.onkeydown = null;

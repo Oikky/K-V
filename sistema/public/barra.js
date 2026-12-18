@@ -93,7 +93,7 @@
       return v;
     }), (f.escalasOnde || []).filter(([l, tm]) => String(l).trim() || String(tm).trim())]);
   }
-  const temConteudo = (f) => ['sai', 'chega', 'cia', 'voo', 'duracao', 'milhas', 'taxa', 'preco', 'milhasMala', 'destaque', 'obs'].some((k) => String(f[k] || '').trim())
+  const temConteudo = (f) => ['sai', 'chega', 'cia', 'voo', 'duracao', 'milhas', 'taxa', 'preco', 'milhasMala', 'destaque', 'obs', 'p0.sai', 'p0.chega', 'p1.sai', 'p1.chega'].some((k) => String(f[k] || '').trim())
     || (f.escalasOnde || []).some(([l, tm]) => String(l).trim() || String(tm).trim());
   // tem coisa no formulário que ainda não foi salva? (opção nova com algo preenchido, ou edição com algo alterado)
   const sujo = () => !!form && (editando ? assinatura(form) !== editBase : temConteudo(form));
@@ -244,7 +244,7 @@
       ${ops.length ? ops.map(vooHtml).join('') : '<p class="falta">Nenhum voo neste trecho ainda.</p>'}
       <button type="button" class="lancar" data-nova>${icone('plus')}Lançar voo neste trecho</button>`;
   }
-  const campos = () => KVOpcao.html(orc.trechos[trecho], form, { idas: KVOpcao.idasPara(orc, trecho, editando) })
+  const campos = () => KVOpcao.html(orc.trechos[trecho], form, { idas: KVOpcao.idasPara(orc, trecho, editando), o: orc, ti: trecho, editando })
     + (naExtensao && aba.url && /^https:/.test(aba.url) && form.link !== aba.url ? `<button type="button" class="b-usar" data-usar-aba>${icone('link')}Usar o endereço da aba aberta como link</button>` : '');
   function folhaHtml() {
     const t = orc.trechos[trecho], ed = editando && (orc.opcoes || []).find((x) => x.id === editando);
@@ -252,7 +252,7 @@
       <section class="folha ${folha ? 'on' : ''}" role="dialog" aria-modal="true" aria-labelledby="folha-t" ${folha ? '' : 'inert'}><div class="puxa"></div>
         <header><div class="t"><b id="folha-t">${ed ? 'Editar voo' : 'Lançar voo'}</b><small>#${orc.id} · ${esc(t.de)} → ${esc(t.para)}${ed ? ` · ${opResumo(ed)}` : ''}</small></div><button type="button" class="ico" data-fechar-folha aria-label="Fechar">${icone('x')}</button></header>
         <form class="corpo b-form form-op ${ed ? 'em-edicao' : ''}" id="b-form" autocomplete="off">${folha ? recadoHtml() + campos() : ''}<button type="submit" hidden></button></form>
-        <footer><button type="button" class="bt" data-fechar-folha>Cancelar</button><button type="button" class="bt pri" data-lancar ${salvando ? 'disabled' : ''}>${icone(salvando ? 'loader' : ed ? 'check' : 'plus')}${salvando ? 'Salvando…' : ed ? 'Salvar alteração' : `Lançar no #${orc.id}`}</button></footer></section>`;
+        <footer><button type="button" class="bt" data-fechar-folha>Cancelar</button><button type="button" class="bt pri" data-lancar ${salvando ? 'disabled' : ''}>${icone(salvando ? 'loader' : ed ? 'check' : 'plus')}${salvando ? 'Salvando…' : ed ? 'Salvar alteração' : KVOpcao.junto(form, KVOpcao.parDe(orc, trecho)) ? 'Lançar ida e volta' : `Lançar no #${orc.id}`}</button></footer></section>`;
   }
   function telaOrc() {
     return `<div class="rolo">${topo()}
@@ -308,7 +308,7 @@
     recado = null; salvoAgora = null; folha = true; desenhar();
     const fl = app.querySelector('.folha'), veu = app.querySelector('.veu-p');
     fl.classList.remove('on'); veu.classList.remove('on'); void fl.offsetWidth;
-    requestAnimationFrame(() => { fl.classList.add('on'); veu.classList.add('on'); setTimeout(() => { const el = fl.querySelector('[data-f="sai"]'); if (el) el.focus(); }, 300); });
+    requestAnimationFrame(() => { fl.classList.add('on'); veu.classList.add('on'); setTimeout(() => { const el = fl.querySelector('[data-f$="sai"]'); if (el) el.focus(); }, 300); });
   }
   function fecharFolha() {
     sincronizar(); salvarRascunho();
@@ -330,7 +330,7 @@
         <button class="btn primario" data-c="salvar">${icone('check')}${ed ? 'Salvar' : 'Lançar'}</button></footer>`;
     conf.querySelectorAll('[data-c]').forEach((b) => { b.onclick = async () => {
       conf.close();
-      if (b.dataset.c === 'continuar') { const f = app.querySelector('[data-f="sai"]'); if (f) f.focus(); return; }
+      if (b.dataset.c === 'continuar') { const f = app.querySelector('[data-f$="sai"]'); if (f) f.focus(); return; }
       if (b.dataset.c === 'descartar') { apagarRascunho(); return depois(); }
       if (await gravar()) { const r = recado; depois(); if (r && r.ok) { recado = r; desenhar(); } }
     }; });
@@ -371,11 +371,9 @@
       apagando = null; vooAberto = null; return desenhar();
     }
     if (b.dataset.usarAba != null) { sincronizar(); form.link = aba.url; salvarRascunho(); return desenhar(); }
-    if (b.dataset.poeEsc != null) {
-      sincronizar(); form.escalasOnde = [...(form.escalasOnde || []), ['', '']]; salvarRascunho(); desenhar();
-      const el = app.querySelector(`[data-esc="${form.escalasOnde.length - 1}"][data-q="l"]`); if (el) el.focus(); return;
-    }
-    if (b.dataset.tiraEsc != null) { sincronizar(); form.escalasOnde.splice(+b.dataset.tiraEsc, 1); salvarRascunho(); return desenhar(); }
+    // escalas: cada voo (ou a ida e a volta, juntas) tem a sua lista
+    if (b.dataset.poeEsc != null) { sincronizar(); const foco = KVOpcao.poeEsc(form, b.dataset.poeEsc); salvarRascunho(); desenhar(); const el = app.querySelector(foco); if (el) el.focus(); return; }
+    if (b.dataset.tiraEsc != null) { sincronizar(); const foco = KVOpcao.tiraEsc(form, b.dataset.tiraEsc); salvarRascunho(); desenhar(); const el = app.querySelector(foco); if (el) el.focus(); return; }
   });
   app.addEventListener('change', (e) => {
     const f = e.target.dataset && e.target.dataset.f;
@@ -388,8 +386,8 @@
     }
     if (f) { sincronizar(); salvarRascunho(); }
     if (f === 'site') { form.travadoSite = true; desenhar(); }
-    if (f === 'inclusaEm') desenhar(); // com o valor na ida, o campo do preço some
-    if (f === 'data') desenhar(); // o "Chega no dia" acompanha o dia escolhido
+    if (f === 'inclusaEm' || f === 'junto') desenhar(); // com o valor na ida, o campo do preço some; juntas, aparecem os dois voos
+    if (f && /(^|\.)data$/.test(f)) desenhar(); // o "Chega no dia" acompanha o dia escolhido
   });
   app.addEventListener('input', (e) => {
     if (e.target.dataset && e.target.dataset.busca != null) { busca = e.target.value; const pos = e.target.selectionStart; desenhar(); const n = app.querySelector('[data-busca]'); if (n) { n.focus(); n.setSelectionRange(pos, pos); } return; }
@@ -401,6 +399,8 @@
   async function gravar() {
     if (salvando) return false;
     sincronizar();
+    const par = !editando && KVOpcao.parDe(orc, trecho);
+    if (KVOpcao.junto(form, par)) return gravarPar(par);
     const { erros, dados } = KVOpcao.montar(form, orc.trechos[trecho]);
     app.querySelectorAll('[data-f]').forEach((el) => el.classList.toggle('erro', erros.includes(el.dataset.f)));
     if (erros.length) { app.querySelector(`[data-f="${erros[0]}"]`).focus(); return false; }
@@ -422,6 +422,28 @@
     salvando = false;
     desenhar();
     // lançou: a folha desce e a pessoa vê o voo salvo na lista (em branco, parecia que não tinha salvado)
+    if (ok && folha) fecharFolha();
+    return ok;
+  }
+  // consolidadora: ida e volta juntas, numa ação só; cada uma vai pro seu trecho
+  async function gravarPar(par) {
+    const { erros, ida, volta } = KVOpcao.montarPar(form, orc, par);
+    app.querySelectorAll('[data-f]').forEach((el) => el.classList.toggle('erro', erros.includes(el.dataset.f)));
+    if (erros.length) { app.querySelector(`[data-f="${erros[0]}"]`).focus(); return false; }
+    salvando = true; salvarRascunho(); desenhar();
+    let ok = false;
+    try {
+      const r = await KVApi.acao('op.salvarPar', { orcamento: orc.id, ida, volta });
+      recado = { ok: true, texto: `Ida e volta salvas juntas: ${ida.sai} → ${ida.chega} e ${volta.sai} → ${volta.chega}, uma em cada trecho.` };
+      const manter = { site: form.site, consolidadora: form.consolidadora };
+      apagarRascunho();
+      orc = await KVApi.orcamento(orc.id);
+      novoId = salvoAgora = par[0] === trecho ? r.ida : r.volta;
+      form = null; novoForm(manter);
+      ok = true;
+    } catch (err) { recado = { erro: true, texto: `Não lançou (${err.message}). Os campos continuam salvos aqui: é só tentar de novo.` }; }
+    salvando = false;
+    desenhar();
     if (ok && folha) fecharFolha();
     return ok;
   }

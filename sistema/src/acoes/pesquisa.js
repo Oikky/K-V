@@ -44,10 +44,8 @@ function detalhes(d) {
   return x;
 }
 
-// cria (sem id) ou altera uma opção de voo. Milhas por pessoa; taxa e preço em centavos, por pessoa.
-acao('op.salvar', ['dono', 'pesquisa'], async ({ db, usuario, quando }, d) => {
-  const o = await orcamento(db, d.orcamento);
-  await podeLancar(db, usuario, o);
+// confere uma opção e devolve as colunas dela (comuns + extras). semIda: volta cuja ida entra no mesmo lote (op.salvarPar)
+async function conferir(db, o, d, semIda = false) {
   const n = await db.prepare('SELECT COUNT(*) AS n FROM trechos WHERE orcamento_id = ?').bind(o.id).first();
   if (!inteiro(d.trecho, 0, n.n - 1)) throw new Recusa('Trecho inválido');
   if (!(d.site in SITES)) throw new Recusa('Site inválido');
@@ -63,7 +61,7 @@ acao('op.salvar', ['dono', 'pesquisa'], async ({ db, usuario, quando }, d) => {
   if (!inteiro(malas, 0, 9)) throw new Recusa('Malas inválidas');
   // consolidadora: o preço é de todos os passageiros; a volta pode estar incluída no valor de uma ida (inclusa_em), sem preço próprio
   const inclusa = d.site === 'Consolidadora' && d.inclusaEm != null ? d.inclusaEm : null;
-  if (inclusa != null) {
+  if (inclusa != null && !semIda) {
     const ida = Number.isInteger(inclusa) ? await db.prepare('SELECT trecho, site, inclusa_em FROM opcoes WHERE id = ? AND orcamento_id = ?').bind(inclusa, o.id).first() : null;
     const rot = (await db.prepare('SELECT ordem, roteiro FROM trechos WHERE orcamento_id = ?').bind(o.id).all()).results;
     const rotDe = (ti) => (rot.find((t) => t.ordem === ti) || {}).roteiro || 0;
@@ -77,7 +75,20 @@ acao('op.salvar', ['dono', 'pesquisa'], async ({ db, usuario, quando }, d) => {
   const link = String(d.link || '').trim().slice(0, 2000);
   const campos = [d.trecho, d.site, d.data, d.sai, chega, cia, voo, escalas, malas, milhas, taxa, preco, link];
   extra.inclusa_em = inclusa;
-  const colsExtra = Object.keys(extra), valsExtra = Object.values(extra);
+  return { campos, colsExtra: Object.keys(extra), valsExtra: Object.values(extra) };
+}
+const inserir = (db, o, id, c, quando, email) => db.prepare(`INSERT INTO opcoes (id, orcamento_id, trecho, site, data, sai, chega, cia, voo, escalas, bagagem, milhas, taxa, preco, link,
+  criada_em, criada_por${c.colsExtra.map((x) => `, ${x}`).join('')}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?${c.colsExtra.map(() => ', ?').join('')})`)
+  .bind(id, o.id, ...c.campos, quando, email, ...c.valsExtra);
+// quem lança o voo vira o "último que pesquisou" e o novo passa pra Em pesquisa
+const assumir = (db, o, email) => db.prepare("UPDATE orcamentos SET responsavel = ?, etapa = 'pesquisa' WHERE id = ? AND etapa IN ('novo', 'pesquisa')").bind(email, o.id);
+
+// cria (sem id) ou altera uma opção de voo. Milhas por pessoa; taxa e preço em centavos, por pessoa.
+acao('op.salvar', ['dono', 'pesquisa'], async ({ db, usuario, quando }, d) => {
+  const o = await orcamento(db, d.orcamento);
+  await podeLancar(db, usuario, o);
+  const { campos, colsExtra, valsExtra } = await conferir(db, o, d);
+  const inclusa = d.site === 'Consolidadora' && d.inclusaEm != null ? d.inclusaEm : null;
 
   if (d.id) {
     const antes = await db.prepare('SELECT * FROM opcoes WHERE id = ? AND orcamento_id = ?').bind(d.id, o.id).first();
@@ -94,13 +105,26 @@ acao('op.salvar', ['dono', 'pesquisa'], async ({ db, usuario, quando }, d) => {
   const id = ult + 1;
   return {
     resultado: { id },
-    comandos: [
-      // quem lança o voo vira o "último que pesquisou" e o novo passa pra Em pesquisa
-      db.prepare("UPDATE orcamentos SET responsavel = ?, etapa = 'pesquisa' WHERE id = ? AND etapa IN ('novo', 'pesquisa')").bind(usuario.email, o.id),
-      db.prepare(`INSERT INTO opcoes (id, orcamento_id, trecho, site, data, sai, chega, cia, voo, escalas, bagagem, milhas, taxa, preco, link,
-      criada_em, criada_por${colsExtra.map((c) => `, ${c}`).join('')}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?${colsExtra.map(() => ', ?').join('')})`)
-      .bind(id, o.id, ...campos, quando, usuario.email, ...valsExtra)],
+    comandos: [assumir(db, o, usuario.email), inserir(db, o, id, { campos, colsExtra, valsExtra }, quando, usuario.email)],
     eventos: [{ entidade: 'orcamento', id: o.id, texto: `Lançou a opção ${d.site} das ${d.sai}` }],
+  };
+});
+
+// consolidadora: ida e volta lançadas juntas, num lote só. O preço (de todos, ida e volta) fica na ida; a volta aponta pra ela.
+acao('op.salvarPar', ['dono', 'pesquisa'], async ({ db, usuario, quando }, { orcamento: oid, ida, volta }) => {
+  const o = await orcamento(db, oid);
+  await podeLancar(db, usuario, o);
+  if (!ida || !volta || ida.site !== 'Consolidadora' || volta.site !== 'Consolidadora') throw new Recusa('Ida e volta juntas é só na consolidadora');
+  const rot = (await db.prepare('SELECT ordem, roteiro FROM trechos WHERE orcamento_id = ?').bind(o.id).all()).results;
+  const rotDe = (ti) => (rot.find((t) => t.ordem === ti) || {}).roteiro || 0;
+  if (!(ida.trecho < volta.trecho) || rotDe(ida.trecho) !== rotDe(volta.trecho)) throw new Recusa('A ida vem antes da volta, no mesmo roteiro');
+  const { id: ult } = await db.prepare('SELECT COALESCE(MAX(id), 0) AS id FROM opcoes').first();
+  const a = await conferir(db, o, { ...ida, inclusaEm: null });
+  const b = await conferir(db, o, { ...volta, inclusaEm: ult + 1 }, true);
+  return {
+    resultado: { ida: ult + 1, volta: ult + 2 },
+    comandos: [assumir(db, o, usuario.email), inserir(db, o, ult + 1, a, quando, usuario.email), inserir(db, o, ult + 2, b, quando, usuario.email)],
+    eventos: [{ entidade: 'orcamento', id: o.id, texto: `Lançou ida e volta na consolidadora (${ida.sai} e ${volta.sai})` }],
   };
 });
 
