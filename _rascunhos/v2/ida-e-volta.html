@@ -1,0 +1,389 @@
+<!doctype html>
+<html lang="pt-BR" data-theme="escuro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Consolidadora: ida e volta juntas · K&amp;V</title>
+<!-- RASCUNHO DESCARTÁVEL: lançar ida e volta da consolidadora de uma vez (?v=1|2|3). Dados fictícios.
+     1 = uma folha com os dois voos em sequência; 2 = dois passos (um voo por vez); 3 = igual ao site (linha por voo). -->
+<link rel="stylesheet" href="../../sistema/public/shared/base.css">
+<script src="https://cdn.jsdelivr.net/npm/lucide@0.469.0/dist/umd/lucide.min.js"></script>
+<style>
+  body { font-size: 14px; overflow: hidden; }
+  :root { --eo: cubic-bezier(0.23, 1, 0.32, 1); --pw: 400px; }
+  svg.lucide { width: 16px; height: 16px; flex: none; }
+  ::selection { background: var(--orange); color: var(--orange-ink); }
+
+  .tela { display: grid; grid-template-columns: minmax(0, 1fr) var(--pw); height: 100dvh; }
+
+  /* ---------- o site da consolidadora (de mentira, no jeito do print) ---------- */
+  .site { background: #eef1f5; color: #23314a; overflow: auto; display: flex; flex-direction: column; font-family: system-ui, sans-serif; }
+  .site .url { display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 14px; background: #fff; border-bottom: 1px solid #d5dbe3; font-size: 13px; color: #5b6878; flex: none; }
+  .site .url span { flex: 1; height: 26px; border-radius: 13px; background: #eef1f5; display: flex; align-items: center; padding: 0 12px; }
+  .site .res { padding: 28px; }
+  .cs { display: grid; grid-template-columns: 1fr 230px; max-width: 920px; background: #fff; border-radius: 12px; box-shadow: 0 1px 3px rgb(0 0 0 / .08); overflow: hidden; }
+  .cs .pernas { display: flex; flex-direction: column; }
+  .cs .pe { display: grid; grid-template-columns: 150px 1fr 1fr 110px; grid-template-rows: auto auto; border-bottom: 1px solid #e3e7ee; }
+  .cs .pe .tag { grid-row: span 2; display: grid; align-content: space-between; background: #f1f3f7; padding: 12px 14px; }
+  .cs .pe .tag b { display: flex; align-items: center; gap: 6px; font-size: 14px; } .cs .pe .tag small { font-size: 12px; color: #5b6878; }
+  .cs .pe .tag .cia { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #3a4860; } .cs .pe .tag .cia i { width: 16px; height: 16px; border-radius: 50%; border: 2px solid #23314a; display: inline-block; }
+  .cs .lug { padding: 12px 14px 0; } .cs .lug b { font-size: 15px; } .cs .lug small { display: block; color: #5b6878; font-size: 12.5px; }
+  .cs .lug b.cx { border: 1.5px solid #23314a; padding: 0 3px; border-radius: 3px; }
+  .cs .hr { grid-column: 2 / span 3; display: grid; grid-template-columns: 70px 1fr 70px 70px; align-items: center; gap: 10px; padding: 8px 14px 14px; font-variant-numeric: tabular-nums; }
+  .cs .hr b { font-size: 15px; } .cs .hr .par { font-size: 12px; color: #3a4860; text-align: center; border-bottom: 1px solid #9aa5b5; padding-bottom: 2px; } .cs .hr .du { color: #5b6878; font-weight: 600; }
+  .cs .mal { padding: 12px 14px 0; font-size: 12.5px; color: #5b6878; }
+  .cs .lado { padding: 14px; border-left: 1px solid #e3e7ee; display: flex; flex-direction: column; gap: 6px; font-size: 12.5px; }
+  .cs .lado .lin { display: flex; justify-content: space-between; gap: 8px; color: #3a4860; }
+  .cs .lado .grande { font-size: 24px; font-weight: 700; color: #23314a; }
+  .cs .lado .final { margin-top: 8px; font-size: 14px; font-weight: 700; color: #23314a; }
+  .cs .lado .comprar { margin-top: 8px; height: 38px; border-radius: 19px; background: #1d2f52; color: #fff; display: grid; place-items: center; font-weight: 700; }
+  .site .nota { max-width: 920px; margin-top: 14px; font-size: 12.5px; color: #4a5565; }
+
+  /* ---------- a barra ---------- */
+  .painel { position: relative; height: 100dvh; background: var(--bg); border-left: 1px solid var(--line); overflow: hidden; }
+  .rolo { height: 100%; overflow: auto; padding: 14px 14px 28px; display: flex; flex-direction: column; gap: 12px; }
+  .rolo > * { flex: none; min-width: 0; }
+  .o-cab .id { color: var(--text-3); font-size: 12px; font-weight: 700; }
+  .o-cab h2 { font-size: 18px; letter-spacing: -.01em; } .o-cab .sub { color: var(--text-2); font-size: 12.5px; margin-top: 2px; }
+
+  .trs { position: relative; display: flex; gap: 4px; padding: 4px; border-radius: 14px; background: var(--surface-1); }
+  .tr { all: unset; flex: 1; display: grid; gap: 1px; padding: 7px 10px; border-radius: 10px; cursor: pointer; text-align: center; transition: background-color .2s; }
+  .tr b { font-size: 13.5px; } .tr small { font-size: 11.5px; color: var(--text-3); font-weight: 700; } .tr small .ok { color: var(--ok); }
+  .tr[aria-selected="true"] { background: var(--orange-soft); } .tr[aria-selected="true"] b { color: var(--orange); }
+  .tr:focus-visible { outline: 2px solid var(--orange); outline-offset: -2px; }
+  .tr-cab { display: flex; align-items: baseline; gap: 8px; } .tr-cab b { font-size: 15px; } .tr-cab small { color: var(--text-2); font-size: 12.5px; }
+
+  .voos { display: flex; flex-direction: column; gap: 8px; }
+  .v4 { display: grid; grid-template-columns: auto 1fr auto; gap: 2px 10px; align-items: center; padding: 10px 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface-1); }
+  .v4.novo { animation: pisca 1.6s var(--eo); }
+  .sitec { grid-row: span 2; width: 34px; height: 34px; border-radius: 9px; display: grid; place-items: center; font-size: 10.5px; font-weight: 800; background: var(--surface-3); }
+  .sitec.din { background: var(--teal-bg); color: var(--teal-soft); }
+  .v4 .h { font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; } .v4 .m { color: var(--text-2); font-size: 12.5px; }
+  .v4 .p { grid-row: 1 / span 2; grid-column: 3; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; } .v4 .p small { display: block; font-size: 12px; color: var(--text-2); font-weight: 600; }
+  .par-et { display: inline-flex; align-items: center; gap: 4px; margin-left: 6px; padding: 1px 8px; border-radius: 99px; background: var(--teal-bg); color: var(--teal-soft); font-size: 11px; font-weight: 800; vertical-align: 1px; }
+  .par-et svg { width: 11px; height: 11px; }
+  @keyframes pisca { from { border-color: var(--ok); box-shadow: 0 0 0 3px var(--ok-bg); } }
+  .lancar { all: unset; box-sizing: border-box; height: 42px; border-radius: 12px; border: 1px dashed var(--line); color: var(--text-2); font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; }
+  .lancar:hover { color: var(--orange); border-color: var(--orange); } .lancar:focus-visible { outline: 2px solid var(--orange); }
+  .vazio { color: var(--text-3); font-size: 13px; padding: 4px 2px; }
+
+  .bt { height: 34px; padding: 0 14px; border-radius: var(--r-pill); border: 1px solid var(--line); background: var(--surface-2); font-weight: 700; font-size: 13px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; color: var(--text); }
+  .bt:hover { background: var(--surface-3); } .bt.pri { background: var(--orange); color: var(--orange-ink); border-color: transparent; } .bt.pri:hover { filter: brightness(1.06); }
+  .bt:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
+  .bt.fantasma { background: none; border-color: transparent; color: var(--text-2); } .bt.fantasma:hover { color: var(--orange); background: var(--orange-soft); }
+
+  /* ---------- a folha do formulário ---------- */
+  .veu-p { position: absolute; inset: 0; z-index: 20; background: rgb(1 8 18 / .55); opacity: 0; pointer-events: none; transition: opacity .25s; }
+  .veu-p.on { opacity: 1; pointer-events: auto; }
+  .folha { position: absolute; left: 0; right: 0; bottom: 0; z-index: 21; max-height: 94%; display: flex; flex-direction: column; background: var(--surface-1); border-radius: 22px 22px 0 0; box-shadow: 0 -12px 32px rgb(0 0 0 / .4); translate: 0 104%; transition: translate .38s var(--eo); }
+  .folha.on { translate: 0 0; }
+  .folha .puxa { width: 40px; height: 4px; border-radius: 2px; background: var(--surface-3); margin: 8px auto 0; flex: none; }
+  .folha header { display: flex; align-items: center; gap: 8px; padding: 10px 14px 10px 16px; border-bottom: 1px solid var(--line); flex: none; }
+  .folha header .t { flex: 1; } .folha header b { display: block; font-size: 15px; } .folha header small { color: var(--text-2); font-size: 12.5px; }
+  .ico { width: 34px; height: 34px; flex: none; border-radius: 10px; border: 0; background: none; color: var(--text-2); display: grid; place-items: center; cursor: pointer; }
+  .ico:hover { background: var(--surface-2); color: var(--text); }
+  .folha .corpo { overflow: auto; padding: 12px 16px 18px; display: flex; flex-direction: column; gap: 10px; }
+  .folha footer { padding: 10px 16px 14px; border-top: 1px solid var(--line); display: flex; gap: 8px; flex: none; }
+  .folha footer .bt { height: 44px; flex: 1; font-size: 14px; }
+  .folha footer .bt.so { flex: none; }
+
+  .form-c { display: flex; flex-direction: column; gap: 10px; }
+  .duas { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .tres { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; } .tres > * { min-width: 0; }
+  .tres select, .ls .hrs select { padding-left: 10px; padding-right: 24px; background-position: right 6px center; }
+  .campo label { font-size: 12.5px; } .campo input, .campo select { height: 40px; }
+  .campo input.erro { border-color: var(--danger); }
+  .opc { color: var(--text-3); font-weight: 600; }
+  h4.g { margin: 6px 0 -2px; font-size: 12px; font-weight: 800; color: var(--text-3); letter-spacing: .02em; }
+
+  /* interruptor "ida e volta juntas" */
+  .junto { display: flex; align-items: center; gap: 12px; padding: 11px 12px; border-radius: 14px; background: var(--teal-bg); cursor: pointer; }
+  .junto .t { flex: 1; } .junto b { display: block; font-size: 13.5px; color: var(--text); } .junto small { color: var(--text-2); font-size: 12px; }
+  .sw { position: relative; width: 40px; height: 24px; flex: none; border-radius: 12px; background: var(--surface-3); transition: background-color .2s; }
+  .sw::after { content: ''; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: translate .25s var(--eo); }
+  .junto[aria-checked="true"] .sw { background: var(--teal-soft); } .junto[aria-checked="true"] .sw::after { translate: 16px 0; }
+  .junto:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
+
+  /* valor da viagem toda */
+  .valor { display: grid; gap: 8px; padding: 12px; border-radius: 14px; background: var(--surface-2); }
+  .valor .lin { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+  .valor .lin b { font-size: 13.5px; } .valor .lin small { color: var(--text-2); font-size: 12px; }
+  .valor input { height: 46px; font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .valor .ajuda { color: var(--text-3); font-size: 12px; }
+
+  /* 1: os dois voos em sequência */
+  .bloco { display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 16px; border: 1px solid var(--line); }
+  .bloco-t { display: flex; align-items: center; gap: 10px; }
+  .bloco-t .n { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 800; background: var(--surface-3); flex: none; transition: background-color .2s, color .2s; }
+  .bloco.ok .bloco-t .n { background: var(--ok-bg); color: var(--ok); }
+  .bloco-t .t { flex: 1; min-width: 0; } .bloco-t b { display: block; font-size: 14.5px; } .bloco-t small { color: var(--text-2); font-size: 12px; }
+  .elo { display: flex; align-items: center; justify-content: center; gap: 6px; color: var(--teal-soft); font-size: 12px; font-weight: 700; margin: -2px 0; }
+  .elo::before, .elo::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+
+  /* 2: dois passos */
+  .passos { display: flex; gap: 4px; padding: 4px; border-radius: 14px; background: var(--surface-2); }
+  .passos button { all: unset; flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; height: 40px; border-radius: 10px; cursor: pointer; font-weight: 700; color: var(--text-2); transition: background-color .2s, color .2s; }
+  .passos button .n { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 11.5px; background: var(--surface-3); }
+  .passos button .n svg { width: 12px; height: 12px; }
+  .passos button.ok .n { background: var(--ok-bg); color: var(--ok); }
+  .passos button[aria-selected="true"] { background: var(--surface-1); color: var(--text); box-shadow: 0 1px 3px rgb(0 0 0 / .25); }
+  .passos button[aria-selected="true"] .n { background: var(--orange); color: var(--orange-ink); }
+  .passos button:focus-visible { outline: 2px solid var(--orange); }
+  .lado-p { display: flex; flex-direction: column; gap: 10px; }
+  .lado-p.entra { animation: desliza .3s var(--eo); }
+  @keyframes desliza { from { opacity: 0; transform: translateX(calc(var(--dir, 1) * 16px)); } }
+
+  /* 3: igual ao site, uma linha por voo */
+  .ls { display: flex; flex-direction: column; border-radius: 16px; border: 1px solid var(--line); overflow: hidden; }
+  .ls .pe { display: grid; gap: 8px; padding: 12px; }
+  .ls .pe + .pe { border-top: 1px solid var(--line); }
+  .ls .pe-t { display: flex; align-items: center; gap: 8px; } .ls .pe-t b { font-size: 13.5px; display: inline-flex; align-items: center; gap: 6px; } .ls .pe-t b svg { color: var(--text-3); }
+  .ls .pe > *, .ls .rota > *, .ls .hrs > * { min-width: 0; }
+  .ls .pe-t .campo { margin-left: auto; width: 150px; } .ls .pe-t input { height: 34px; }
+  .ls .rota { display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; align-items: center; }
+  .ls .rota svg { color: var(--text-3); }
+  .ls .hrs { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 6px; }
+  .ls .hrs .campo label { font-size: 11.5px; } .ls .hrs .campo input, .ls .hrs .campo select { height: 36px; padding-inline: 8px; }
+  .ls .rota input { height: 36px; }
+  .ls .tot { display: flex; align-items: center; gap: 10px; padding: 12px; background: var(--surface-2); border-top: 1px solid var(--line); }
+  .ls .tot .t { flex: 1; } .ls .tot b { display: block; font-size: 13.5px; } .ls .tot small { color: var(--text-2); font-size: 12px; }
+  .ls .tot input { width: 150px; height: 44px; font-size: 17px; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
+  .mais { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 700; color: var(--text-2); }
+  .mais:hover { color: var(--orange); } .mais svg { transition: transform .25s var(--eo); } .mais[aria-expanded="true"] svg { transform: rotate(180deg); }
+
+  /* recado */
+  .recado { position: absolute; left: 14px; right: 14px; bottom: 14px; z-index: 30; display: flex; align-items: center; gap: 8px; padding: 11px 14px; border-radius: 14px; background: var(--surface-3); box-shadow: var(--shadow-pop); font-size: 13px; font-weight: 600; translate: 0 calc(100% + 20px); opacity: 0; transition: translate .35s var(--eo), opacity .2s; }
+  .recado.on { translate: 0 0; opacity: 1; } .recado svg { color: var(--ok); }
+
+  /* trocar de versão */
+  .versoes { position: fixed; left: 16px; bottom: 16px; z-index: 60; display: flex; gap: 4px; padding: 4px; border-radius: var(--r-pill); background: #0B1B30; box-shadow: 0 8px 24px rgb(0 0 0 / .25); }
+  .versoes button { height: 36px; padding: 0 14px; border-radius: var(--r-pill); border: 0; background: none; font-weight: 700; cursor: pointer; color: #A9B8CC; }
+  .versoes button[aria-pressed="true"] { background: var(--orange); color: var(--orange-ink); }
+  .versoes .rot { align-self: center; padding: 0 6px 0 10px; font-size: 12px; font-weight: 700; color: #7F90A8; }
+
+  /* celular: só a barra, o site some */
+  @media (max-width: 760px) {
+    .tela { grid-template-columns: 1fr; } .site { display: none; } :root { --pw: 100vw; }
+    .versoes { left: 50%; translate: -50% 0; bottom: auto; top: 8px; }
+    .rolo { padding-top: 58px; } .versoes .nm { display: none; } .folha { max-height: calc(100% - 62px); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .folha, .recado, .sw::after, .passos button { transition-duration: .01s; }
+    .folha { transition: opacity .2s; } .folha:not(.on) { opacity: 0; }
+    .lado-p.entra, .v4.novo { animation: none; }
+  }
+</style>
+</head>
+<body>
+<div class="tela">
+  <section class="site" aria-label="Site da consolidadora (exemplo)">
+    <div class="url"><i data-lucide="lock"></i><span>consolidadora.exemplo/resultado?de=MOC&amp;para=RIO</span></div>
+    <div class="res">
+      <div class="cs">
+        <div class="pernas">
+          <div class="pe"><div class="tag"><div><b><i data-lucide="plane-takeoff"></i>IDA</b><small>sex. 15 jan. 2027</small></div><span class="cia"><i></i>Azul</span></div>
+            <div class="lug"><b>MOC</b><small>Montes Claros</small></div><div class="lug"><b class="cx">SDU</b><small>Rio de Janeiro</small></div><div class="mal">Bagagem</div>
+            <div class="hr"><b>15:35</b><span class="par">1 parada</span><b>21:50</b><span class="du">6h 15m</span></div></div>
+          <div class="pe"><div class="tag"><div><b><i data-lucide="plane-landing"></i>VOLTA</b><small>dom. 17 jan. 2027</small></div><span class="cia"><i></i>Azul</span></div>
+            <div class="lug"><b class="cx">GIG</b><small>Rio de Janeiro</small></div><div class="lug"><b>MOC</b><small>Montes Claros</small></div><div class="mal">Bagagem</div>
+            <div class="hr"><b>14:45</b><span class="par">1 parada</span><b>18:35</b><span class="du">3h 50m</span></div></div>
+        </div>
+        <div class="lado"><span>Preço por adulto</span><span class="grande">R$ 1.405</span>
+          <div class="lin"><span>1 Adulto</span><span>R$ 1.405</span></div><div class="lin"><span>Impostos, taxas e encargos</span><span>R$ 169</span></div>
+          <div class="lin final"><span>Preço final</span><span>R$ 1.574</span></div><div class="comprar">Comprar</div></div>
+      </div>
+      <p class="nota">Aqui fica o site da consolidadora aberto na aba. A barra à direita é a extensão. O site só mostra o preço da ida e volta juntas.</p>
+    </div>
+  </section>
+  <aside class="painel" id="painel" aria-label="Barra da extensão K&amp;V">
+    <div class="rolo" id="rolo"></div>
+    <div class="veu-p" id="veu"></div>
+    <div class="folha" id="folha" role="dialog" aria-modal="true" aria-labelledby="folha-t" hidden></div>
+    <div class="recado" id="recado" role="status"></div>
+  </aside>
+</div>
+<div class="versoes" role="group" aria-label="Versão"></div>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const icones = () => lucide.createIcons({ attrs: { 'stroke-width': 2 } });
+const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const VERSOES = { 1: 'Uma folha', 2: 'Dois passos', 3: 'Igual ao site' };
+const q = new URLSearchParams(location.search);
+let ver = VERSOES[q.get('v')] ? q.get('v') : '1';
+
+// orçamento fictício: ida e volta, 1 adulto (igual ao print)
+const orc = { id: 231, cliente: 'Marina Duarte', pax: '1 adulto',
+  trechos: [{ nome: 'Ida', de: 'MOC', para: 'RIO', dia: '2027-01-15', txt: 'sex 15/01' }, { nome: 'Volta', de: 'RIO', para: 'MOC', dia: '2027-01-17', txt: 'dom 17/01' }],
+  voos: [{ t: 0, site: 'Smiles', h: '06:10 → 13:40', m: '1 escala · sem mala', p: '18.900 pts', ps: '+ R$ 52' }] };
+let trecho = 0, junto = true, passo = 0, maisAberto = false, novos = [];
+const vazioPerna = (ti) => ({ dia: orc.trechos[ti].dia, de: orc.trechos[ti].de, para: orc.trechos[ti].para, cia: '', voo: '', sai: '', chega: '', depois: '0', escalas: '0', duracao: '', malaMao: '1', bagagem: '0' });
+let f = null;
+const novoForm = () => ({ consolidadora: 'Rextur Advance', valor: '', pernas: [vazioPerna(0), vazioPerna(1)] });
+
+const ordem = () => (trecho === 1 ? [1, 0] : [0, 1]); // a perna do trecho aberto vem primeiro
+const pernaOk = (p) => p.sai && p.chega;
+const fmtDia = (iso) => iso.split('-').reverse().slice(0, 2).join('/');
+
+// ---------- barra ----------
+function desenhar() {
+  const t = orc.trechos[trecho], voos = [...orc.voos, ...novos].filter((v) => v.t === trecho);
+  $('#rolo').innerHTML = `
+    <div class="o-cab"><span class="id">#${orc.id} · Em pesquisa</span><h2>${esc(orc.cliente)}</h2><div class="sub">MOC → RIO → MOC · ${orc.pax}</div></div>
+    <div class="trs" role="tablist" aria-label="Trechos">${orc.trechos.map((x, i) => { const n = [...orc.voos, ...novos].filter((v) => v.t === i).length;
+      return `<button class="tr" role="tab" aria-selected="${i === trecho}" data-trecho="${i}"><b>${x.de} → ${x.para}</b><small>${x.nome} · ${n ? `<span class="ok">${n} ${n > 1 ? 'voos' : 'voo'}</span>` : 'sem voo'}</small></button>`; }).join('')}</div>
+    <div class="tr-cab"><b>${t.de} → ${t.para}</b><small>${t.txt}</small></div>
+    <div class="voos">${voos.length ? voos.map(vooHtml).join('') : '<p class="vazio">Nenhum voo neste trecho ainda.</p>'}</div>
+    <button class="lancar" data-nova><i data-lucide="plus"></i>Lançar voo neste trecho</button>`;
+  icones();
+}
+function vooHtml(v) {
+  const din = v.site === 'Consolidadora';
+  return `<div class="v4 ${v.novo ? 'novo' : ''}"><span class="sitec ${din ? 'din' : ''}">${din ? 'CONS' : v.site.slice(0, 3).toUpperCase()}</span>
+    <span class="h">${esc(v.h)}${v.par ? `<span class="par-et"><i data-lucide="link-2"></i>${v.par}</span>` : ''}</span><span class="p">${esc(v.p)}<small>${esc(v.ps)}</small></span>
+    <span class="m">${esc(v.m)}</span></div>`;
+}
+
+// ---------- partes do formulário ----------
+const campo = (rot, html, cls = '') => `<div class="campo ${cls}"><label>${rot}</label>${html}</div>`;
+const inp = (k, ti, attrs = '') => `<input data-k="${k}" ${ti != null ? `data-p="${ti}"` : ''} value="${esc(ti != null ? f.pernas[ti][k] : f[k])}" ${attrs}>`;
+const sel = (k, ti, opts) => `<select data-k="${k}" data-p="${ti}" data-combo="nao">${opts.map(([v, n]) => `<option value="${v}" ${String(f.pernas[ti][k]) === v ? 'selected' : ''}>${n}</option>`).join('')}</select>`;
+const ESC = [['0', 'Direto'], ['1', '1'], ['2', '2'], ['3', '3']];
+const DEP = [['0', 'Mesmo dia'], ['1', 'Dia seguinte (+1)']];
+const MAO = [['1', 'Sim'], ['0', 'Não']];
+const BAG = [['0', 'Não'], ['1', '1 mala'], ['2', '2 malas']];
+
+const juntoHtml = () => orc.trechos.length === 2 ? `<div class="junto" role="switch" tabindex="0" aria-checked="${junto}" data-junto>
+  <span class="t"><b>Ida e volta juntas</b><small>${junto ? 'Os dois voos são salvos de uma vez, com um preço só' : 'Só este trecho, com preço próprio'}</small></span><span class="sw"></span></div>` : '';
+const topoHtml = () => `<div class="duas">${campo('Site', '<select data-combo="nao" disabled><option>Consolidadora</option></select>')}${campo('Qual consolidadora', inp('consolidadora', null, 'list="l-cons"'))}</div>
+  <datalist id="l-cons"><option value="Rextur Advance"><option value="Flytour"><option value="Confiança"><option value="Esferatur"></datalist>`;
+const valorHtml = () => `<div class="valor"><div class="lin"><b>Preço final da ida e volta</b><small>${orc.pax}</small></div>
+  ${inp('valor', null, 'inputmode="decimal" placeholder="R$ 1.574,00" aria-label="Preço final da ida e volta"')}
+  <span class="ajuda">O "Preço final" do site, com taxas, de todos os passageiros.</span></div>`;
+
+// perna completa (versões 1 e 2)
+function pernaCampos(ti) {
+  return `<div class="duas">${campo('Dia', inp('dia', ti, 'type="date"'))}${campo('Companhia', inp('cia', ti, 'placeholder="Azul, GOL, Latam…"'))}</div>
+    <div class="duas">${campo('Sai de', inp('de', ti))}${campo('Chega em', inp('para', ti))}</div>
+    <div class="duas">${campo('Saída', inp('sai', ti, 'inputmode="numeric" placeholder="15:35"'))}${campo('Chegada', inp('chega', ti, 'inputmode="numeric" placeholder="21:50"'))}</div>
+    <div class="duas">${campo('Chega no dia', sel('depois', ti, DEP))}${campo('Tempo de viagem', inp('duracao', ti, 'placeholder="6h15m"'))}</div>
+    <div class="tres">${campo('Paradas', sel('escalas', ti, ESC))}${campo('Mala de mão', sel('malaMao', ti, MAO))}${campo('Despachada', sel('bagagem', ti, BAG))}</div>
+    ${campo('Voo <span class="opc">opcional</span>', inp('voo', ti, 'placeholder="AD 4512"'))}`;
+}
+const pernaTitulo = (ti) => { const t = orc.trechos[ti]; return `<b>${t.nome} · ${t.de} → ${t.para}</b><small>${t.txt}${ti !== trecho ? ' · cria sozinho no outro trecho' : ''}</small>`; };
+
+// ---------- as três versões ----------
+function corpo1() {
+  const [a, b] = ordem();
+  const bloco = (ti, n) => `<section class="bloco ${pernaOk(f.pernas[ti]) ? 'ok' : ''}" data-bloco="${ti}"><div class="bloco-t"><span class="n">${pernaOk(f.pernas[ti]) ? '<i data-lucide="check"></i>' : n}</span><span class="t">${pernaTitulo(ti)}</span></div>${pernaCampos(ti)}</section>`;
+  return `${juntoHtml()}${topoHtml()}${bloco(a, 1)}<div class="elo"><i data-lucide="link-2"></i>mesma compra</div>${bloco(b, 2)}${valorHtml()}`;
+}
+function corpo2() {
+  const ord = ordem(), ti = ord[passo];
+  return `${juntoHtml()}${topoHtml()}
+    <div class="passos" role="tablist">${ord.map((x, i) => { const ok = pernaOk(f.pernas[x]);
+      return `<button role="tab" aria-selected="${i === passo}" class="${ok ? 'ok' : ''}" data-passo="${i}"><span class="n">${ok && i !== passo ? '<i data-lucide="check"></i>' : i + 1}</span>${orc.trechos[x].nome}</button>`; }).join('')}</div>
+    <div class="lado-p" id="lado-p"><div class="bloco-t"><span class="t">${pernaTitulo(ti)}</span></div>${pernaCampos(ti)}${passo === 1 ? valorHtml() : ''}</div>`;
+}
+function corpo3() {
+  const linha = (ti) => { const t = orc.trechos[ti];
+    return `<div class="pe"><div class="pe-t"><b><i data-lucide="${ti ? 'plane-landing' : 'plane-takeoff'}"></i>${t.nome.toUpperCase()}</b><div class="campo">${inp('dia', ti, 'type="date" aria-label="Dia da ' + t.nome.toLowerCase() + '"')}</div></div>
+      <div class="rota"><div class="campo">${inp('de', ti, 'aria-label="Sai de"')}</div><i data-lucide="arrow-right"></i><div class="campo">${inp('para', ti, 'aria-label="Chega em"')}</div></div>
+      <div class="hrs">${campo('Saída', inp('sai', ti, 'inputmode="numeric" placeholder="15:35"'))}${campo('Paradas', sel('escalas', ti, ESC))}${campo('Chegada', inp('chega', ti, 'inputmode="numeric" placeholder="21:50"'))}${campo('Duração', inp('duracao', ti, 'placeholder="6h15m"'))}</div>
+      ${maisAberto ? `<div class="tres">${campo('Chega', sel('depois', ti, [['0', 'Mesmo dia'], ['1', '+1 dia']]))}${campo('Mão', sel('malaMao', ti, MAO))}${campo('Despachada', sel('bagagem', ti, BAG))}</div>${campo('Voo <span class="opc">opcional</span>', inp('voo', ti, 'placeholder="AD 4512"'))}` : ''}</div>`; };
+  return `${juntoHtml()}${topoHtml()}${campo('Companhia <span class="opc">a mesma nos dois</span>', `<input data-k="cia" data-ambas value="${esc(f.pernas[0].cia)}" placeholder="Azul, GOL, Latam…">`)}
+    <div class="ls">${ordem().map(linha).join('')}
+      <div class="tot"><span class="t"><b>Preço final</b><small>ida e volta · ${orc.pax}</small></span>${inp('valor', null, 'inputmode="decimal" placeholder="R$ 1.574" aria-label="Preço final da ida e volta"')}</div></div>
+    <button class="mais" data-mais aria-expanded="${maisAberto}"><i data-lucide="chevron-down"></i>${maisAberto ? 'Menos detalhes' : 'Malas, dia de chegada e número do voo'}</button>`;
+}
+// sem "juntas": o formulário de sempre, só o trecho aberto
+function corpoSo() {
+  return `${juntoHtml()}${topoHtml()}<div class="bloco-t"><span class="t"><b>${orc.trechos[trecho].nome} · ${orc.trechos[trecho].de} → ${orc.trechos[trecho].para}</b><small>${orc.trechos[trecho].txt}</small></span></div>${pernaCampos(trecho)}
+    <div class="valor"><div class="lin"><b>Valor deste trecho</b><small>${orc.pax}</small></div>${inp('valor', null, 'inputmode="decimal" placeholder="R$" aria-label="Valor deste trecho"')}</div>`;
+}
+
+function folhaHtml() {
+  const so = !junto, ultimo = ver !== '2' || passo === 1 || so;
+  const b = so ? corpoSo() : ver === '1' ? corpo1() : ver === '2' ? corpo2() : corpo3();
+  const sub = so ? `${orc.trechos[trecho].de} → ${orc.trechos[trecho].para} · ${orc.pax}` : `Ida e volta · ${orc.pax}`;
+  const botao = ultimo ? `<button class="bt pri" data-salvar><i data-lucide="check"></i>${so ? 'Salvar' : 'Salvar ida e volta'}</button>`
+    : `<button class="bt pri" data-prox>Próximo: ${orc.trechos[ordem()[1]].nome.toLowerCase()}<i data-lucide="arrow-right"></i></button>`;
+  const volta = ver === '2' && !so && passo === 1 ? '<button class="bt so" data-passo="0" aria-label="Voltar"><i data-lucide="arrow-left"></i></button>' : '';
+  return `<div class="puxa"></div><header><span class="t"><b id="folha-t">Nova opção · Consolidadora</b><small>${sub}</small></span><button class="ico" data-fechar aria-label="Fechar"><i data-lucide="x"></i></button></header>
+    <div class="corpo" id="corpo">${b}</div><footer>${volta}${botao}</footer>`;
+}
+function abrirFolha() { const el = $('#folha'); el.hidden = false; redesenharFolha(); requestAnimationFrame(() => { el.classList.add('on'); $('#veu').classList.add('on'); }); }
+function fecharFolha() { $('#folha').classList.remove('on'); $('#veu').classList.remove('on'); setTimeout(() => { if (!$('#folha').classList.contains('on')) $('#folha').hidden = true; }, 400); }
+function redesenharFolha(dir) {
+  const rol = $('#corpo') ? $('#corpo').scrollTop : 0;
+  $('#folha').innerHTML = folhaHtml(); icones();
+  if (dir) { const l = $('#lado-p'); if (l) { l.style.setProperty('--dir', dir); l.classList.add('entra'); } $('#corpo').scrollTop = 0; } else $('#corpo').scrollTop = rol;
+}
+
+function salvar() {
+  const ps = junto ? [0, 1] : [trecho], erros = [];
+  ps.forEach((ti) => ['sai', 'chega'].forEach((k) => { if (!f.pernas[ti][k]) erros.push([k, ti]); }));
+  if (!f.valor) erros.push(['valor', null]);
+  if (erros.length) {
+    if (ver === '2' && junto) { const pi = ordem().indexOf(erros[0][1]); if (pi >= 0 && pi !== passo) { passo = pi; redesenharFolha(); } }
+    document.querySelectorAll('#folha [data-k]').forEach((el) => el.classList.toggle('erro', erros.some(([k, ti]) => el.dataset.k === k && (ti == null || +el.dataset.p === ti))));
+    const pri = document.querySelector('#folha .erro'); if (pri) pri.focus();
+    return;
+  }
+  const h = (p) => `${p.sai} → ${p.chega}${p.depois === '1' ? ' +1' : ''}`;
+  const m = (p) => `${p.escalas === '0' ? 'direto' : `${p.escalas} parada${p.escalas > 1 ? 's' : ''}`} · ${p.bagagem === '0' ? 'sem mala' : `${p.bagagem} mala`}${p.cia ? ` · ${p.cia}` : ''}`;
+  const valor = `R$ ${f.valor.replace(/^R\$\s*/, '')}`;
+  novos.forEach((v) => { v.novo = false; });
+  if (junto) {
+    novos.push({ t: 0, site: 'Consolidadora', h: h(f.pernas[0]), m: m(f.pernas[0]), p: valor, ps: 'ida e volta, todos', par: 'com a volta', novo: true });
+    novos.push({ t: 1, site: 'Consolidadora', h: h(f.pernas[1]), m: m(f.pernas[1]), p: 'Incluída', ps: 'no valor da ida', par: 'com a ida', novo: true });
+  } else novos.push({ t: trecho, site: 'Consolidadora', h: h(f.pernas[trecho]), m: m(f.pernas[trecho]), p: valor, ps: 'todos', novo: true });
+  fecharFolha(); desenhar();
+  recado(junto ? 'Ida e volta salvas juntas: uma em cada trecho' : 'Voo salvo');
+}
+let recTimer;
+function recado(t) { const r = $('#recado'); r.innerHTML = `<i data-lucide="check-circle-2"></i><span>${t}</span>`; icones(); r.classList.add('on'); clearTimeout(recTimer); recTimer = setTimeout(() => r.classList.remove('on'), 3400); }
+
+// exemplo pronto pra ver como fica preenchido (atalho do rascunho)
+const EXEMPLO = { valor: '1.574,00', pernas: [
+  { dia: '2027-01-15', de: 'MOC', para: 'Rio de Janeiro SDU', cia: 'Azul', voo: '', sai: '15:35', chega: '21:50', depois: '0', escalas: '1', duracao: '6h15m', malaMao: '1', bagagem: '0' },
+  { dia: '2027-01-17', de: 'Rio de Janeiro GIG', para: 'MOC', cia: 'Azul', voo: '', sai: '14:45', chega: '18:35', depois: '0', escalas: '1', duracao: '3h50m', malaMao: '1', bagagem: '0' }] };
+
+// ---------- eventos ----------
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('button, [data-junto]'); if (!b) { if (e.target.id === 'veu') fecharFolha(); return; }
+  if (b.dataset.trecho) { trecho = +b.dataset.trecho; desenhar(); }
+  else if (b.dataset.nova != null) { f = novoForm(); passo = 0; junto = true; maisAberto = false; abrirFolha(); }
+  else if (b.dataset.fechar != null) fecharFolha();
+  else if (b.dataset.junto != null) { junto = !junto; redesenharFolha(); }
+  else if (b.dataset.passo != null) { const n = +b.dataset.passo; const dir = n > passo ? 1 : -1; passo = n; redesenharFolha(dir); }
+  else if (b.dataset.prox != null) { passo = 1; redesenharFolha(1); }
+  else if (b.dataset.mais != null) { maisAberto = !maisAberto; redesenharFolha(); }
+  else if (b.dataset.salvar != null) salvar();
+  else if (b.dataset.ver) { ver = b.dataset.ver; history.replaceState(null, '', `?v=${ver}`); passo = 0; versoes(); if ($('#folha').classList.contains('on')) redesenharFolha(); }
+  else if (b.dataset.exemplo != null) { f = { ...novoForm(), ...structuredClone(EXEMPLO) }; if (!$('#folha').classList.contains('on')) { junto = true; abrirFolha(); } else redesenharFolha(); }
+});
+document.addEventListener('keydown', (e) => {
+  if (e.target.dataset && e.target.dataset.junto != null && (e.key === ' ' || e.key === 'Enter')) { e.preventDefault(); junto = !junto; redesenharFolha(); }
+  if (e.key === 'Escape' && $('#folha').classList.contains('on')) fecharFolha();
+});
+document.addEventListener('input', (e) => {
+  const el = e.target; if (!el.dataset || !el.dataset.k || !f) return;
+  el.classList.remove('erro');
+  if (el.dataset.ambas != null) f.pernas.forEach((p) => { p.cia = el.value; });
+  else if (el.dataset.p != null) f.pernas[+el.dataset.p][el.dataset.k] = el.value; else f[el.dataset.k] = el.value;
+});
+document.addEventListener('change', (e) => {
+  const el = e.target; if (!el.dataset || !el.dataset.k || !f) return;
+  // o check do passo / bloco acompanha
+  if (['sai', 'chega'].includes(el.dataset.k)) { const blocos = document.querySelectorAll('[data-bloco]'); blocos.forEach((x) => { const ok = pernaOk(f.pernas[+x.dataset.bloco]); x.classList.toggle('ok', !!ok); }); }
+});
+
+function versoes() {
+  $('.versoes').innerHTML = `<span class="rot">Versão</span>${Object.entries(VERSOES).map(([k, n]) => `<button data-ver="${k}" aria-pressed="${k === ver}">${k}<span class="nm"> · ${n}</span></button>`).join('')}<span class="rot">·</span><button data-exemplo>Preencher<span class="nm"> com o print</span></button>`;
+}
+versoes(); desenhar();
+if (q.get('abrir')) { f = novoForm(); if (q.get('abrir') === 'cheio') Object.assign(f, structuredClone(EXEMPLO)); abrirFolha(); }
+</script>
+</body>
+</html>
