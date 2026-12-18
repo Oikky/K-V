@@ -94,7 +94,9 @@
   .campo label { font-size: 12.5px; } .campo input, .campo select { height: 40px; }
   .campo input.erro { border-color: var(--danger); }
   .opc { color: var(--text-3); font-weight: 600; }
-  h4.g { margin: 6px 0 -2px; font-size: 12px; font-weight: 800; color: var(--text-3); letter-spacing: .02em; }
+  .esc-l { display: grid; grid-template-columns: 1fr 96px auto; gap: 8px; align-items: end; } .esc-l > * { min-width: 0; }
+  .esc-l .ico { height: 40px; }
+  h4.g { display: flex; gap: 8px; margin: 6px 0 -2px; font-size: 12px; font-weight: 800; color: var(--text-3); letter-spacing: .02em; }
 
   /* interruptor "ida e volta juntas" */
   .junto { display: flex; align-items: center; gap: 12px; padding: 11px 12px; border-radius: 14px; background: var(--teal-bg); cursor: pointer; }
@@ -142,7 +144,8 @@
   .ls .pe-t .campo { margin-left: auto; width: 150px; } .ls .pe-t input { height: 34px; }
   .ls .rota { display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; align-items: center; }
   .ls .rota svg { color: var(--text-3); }
-  .ls .hrs { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 6px; }
+  .ls .hrs { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+  .ls .esc-l { grid-template-columns: 1fr 84px auto; } .ls .esc-l input { height: 36px; } .ls .esc-l .ico { height: 36px; }
   .ls .hrs .campo label { font-size: 11.5px; } .ls .hrs .campo input, .ls .hrs .campo select { height: 36px; padding-inline: 8px; }
   .ls .rota input { height: 36px; }
   .ls .tot { display: flex; align-items: center; gap: 10px; padding: 12px; background: var(--surface-2); border-top: 1px solid var(--line); }
@@ -217,9 +220,9 @@ const orc = { id: 231, cliente: 'Marina Duarte', pax: '1 adulto',
   trechos: [{ nome: 'Ida', de: 'MOC', para: 'RIO', dia: '2027-01-15', txt: 'sex 15/01' }, { nome: 'Volta', de: 'RIO', para: 'MOC', dia: '2027-01-17', txt: 'dom 17/01' }],
   voos: [{ t: 0, site: 'Smiles', h: '06:10 → 13:40', m: '1 escala · sem mala', p: '18.900 pts', ps: '+ R$ 52' }] };
 let trecho = 0, junto = true, passo = 0, maisAberto = false, novos = [];
-const vazioPerna = (ti) => ({ dia: orc.trechos[ti].dia, de: orc.trechos[ti].de, para: orc.trechos[ti].para, cia: '', voo: '', sai: '', chega: '', depois: '0', escalas: '0', duracao: '', malaMao: '1', bagagem: '0' });
+const vazioPerna = (ti) => ({ dia: orc.trechos[ti].dia, de: orc.trechos[ti].de, para: orc.trechos[ti].para, cia: '', voo: '', sai: '', chega: '', depois: '0', escalas: [], duracao: '', malaMao: '1', bagagem: '0', cabine: 'Econômica' });
 let f = null;
-const novoForm = () => ({ consolidadora: 'Rextur Advance', valor: '', pernas: [vazioPerna(0), vazioPerna(1)] });
+const novoForm = () => ({ consolidadora: 'Rextur Advance', valor: '', destaque: '', obs: '', link: '', pernas: [vazioPerna(0), vazioPerna(1)] });
 
 const ordem = () => (trecho === 1 ? [1, 0] : [0, 1]); // a perna do trecho aberto vem primeiro
 const pernaOk = (p) => p.sai && p.chega;
@@ -248,7 +251,7 @@ function vooHtml(v) {
 const campo = (rot, html, cls = '') => `<div class="campo ${cls}"><label>${rot}</label>${html}</div>`;
 const inp = (k, ti, attrs = '') => `<input data-k="${k}" ${ti != null ? `data-p="${ti}"` : ''} value="${esc(ti != null ? f.pernas[ti][k] : f[k])}" ${attrs}>`;
 const sel = (k, ti, opts) => `<select data-k="${k}" data-p="${ti}" data-combo="nao">${opts.map(([v, n]) => `<option value="${v}" ${String(f.pernas[ti][k]) === v ? 'selected' : ''}>${n}</option>`).join('')}</select>`;
-const ESC = [['0', 'Direto'], ['1', '1'], ['2', '2'], ['3', '3']];
+const CAB = [['Econômica', 'Econômica'], ['Premium Economy', 'Premium Economy'], ['Executiva', 'Executiva'], ['Primeira classe', 'Primeira classe']];
 const DEP = [['0', 'Mesmo dia'], ['1', 'Dia seguinte (+1)']];
 const MAO = [['1', 'Sim'], ['0', 'Não']];
 const BAG = [['0', 'Não'], ['1', '1 mala'], ['2', '2 malas']];
@@ -261,14 +264,25 @@ const valorHtml = () => `<div class="valor"><div class="lin"><b>Preço final da 
   ${inp('valor', null, 'inputmode="decimal" placeholder="R$ 1.574,00" aria-label="Preço final da ida e volta"')}
   <span class="ajuda">O "Preço final" do site, com taxas, de todos os passageiros.</span></div>`;
 
+// escalas: igual ao formulário de hoje, cada uma com local e tempo (até 3)
+function escalasHtml(ti) {
+  const l = f.pernas[ti].escalas;
+  return `<h4 class="g">Escalas <span class="opc">${l.length ? `${l.length} escala${l.length > 1 ? 's' : ''}` : 'voo direto'}</span></h4>
+    ${l.map(([lo, tm], i) => `<div class="esc-l">${campo(`Escala ${i + 1}`, `<input data-esc="${ti}:${i}" data-q="0" value="${esc(lo)}" placeholder="CNF ou Belo Horizonte CNF">`)}${campo('Tempo', `<input data-esc="${ti}:${i}" data-q="1" value="${esc(tm)}" placeholder="1h10m">`)}<button class="ico" data-tira-esc="${ti}:${i}" aria-label="Tirar a escala ${i + 1}"><i data-lucide="x"></i></button></div>`).join('')}
+    ${l.length < 3 ? `<button class="mais" data-poe-esc="${ti}"><i data-lucide="plus"></i>Escala</button>` : ''}`;
+}
+const notasHtml = () => `<h4 class="g">Anotações</h4>${campo('Destaque', inp('destaque', null, 'placeholder="‼️Opção mais barata‼️"'))}
+  ${campo('Observações', `<textarea data-k="obs" rows="2" placeholder="Ex.: taxa total pra 4 pessoas">${esc(f.obs)}</textarea>`)}${campo('Link do preço', inp('link', null, 'placeholder="Colar link"'))}`;
+
 // perna completa (versões 1 e 2)
 function pernaCampos(ti) {
   return `<div class="duas">${campo('Dia', inp('dia', ti, 'type="date"'))}${campo('Companhia', inp('cia', ti, 'placeholder="Azul, GOL, Latam…"'))}</div>
     <div class="duas">${campo('Sai de', inp('de', ti))}${campo('Chega em', inp('para', ti))}</div>
     <div class="duas">${campo('Saída', inp('sai', ti, 'inputmode="numeric" placeholder="15:35"'))}${campo('Chegada', inp('chega', ti, 'inputmode="numeric" placeholder="21:50"'))}</div>
     <div class="duas">${campo('Chega no dia', sel('depois', ti, DEP))}${campo('Tempo de viagem', inp('duracao', ti, 'placeholder="6h15m"'))}</div>
-    <div class="tres">${campo('Paradas', sel('escalas', ti, ESC))}${campo('Mala de mão', sel('malaMao', ti, MAO))}${campo('Despachada', sel('bagagem', ti, BAG))}</div>
-    ${campo('Voo <span class="opc">opcional</span>', inp('voo', ti, 'placeholder="AD 4512"'))}`;
+    ${escalasHtml(ti)}
+    <div class="duas">${campo('Mala de mão', sel('malaMao', ti, MAO))}${campo('Mala despachada', sel('bagagem', ti, BAG))}</div>
+    <div class="duas">${campo('Cabine', sel('cabine', ti, CAB))}${campo('Voo <span class="opc">opcional</span>', inp('voo', ti, 'placeholder="AD 4512"'))}</div>`;
 }
 const pernaTitulo = (ti) => { const t = orc.trechos[ti]; return `<b>${t.nome} · ${t.de} → ${t.para}</b><small>${t.txt}${ti !== trecho ? ' · cria sozinho no outro trecho' : ''}</small>`; };
 
@@ -276,30 +290,31 @@ const pernaTitulo = (ti) => { const t = orc.trechos[ti]; return `<b>${t.nome} ·
 function corpo1() {
   const [a, b] = ordem();
   const bloco = (ti, n) => `<section class="bloco ${pernaOk(f.pernas[ti]) ? 'ok' : ''}" data-bloco="${ti}"><div class="bloco-t"><span class="n">${pernaOk(f.pernas[ti]) ? '<i data-lucide="check"></i>' : n}</span><span class="t">${pernaTitulo(ti)}</span></div>${pernaCampos(ti)}</section>`;
-  return `${juntoHtml()}${topoHtml()}${bloco(a, 1)}<div class="elo"><i data-lucide="link-2"></i>mesma compra</div>${bloco(b, 2)}${valorHtml()}`;
+  return `${juntoHtml()}${topoHtml()}${bloco(a, 1)}<div class="elo"><i data-lucide="link-2"></i>mesma compra</div>${bloco(b, 2)}${valorHtml()}${notasHtml()}`;
 }
 function corpo2() {
   const ord = ordem(), ti = ord[passo];
   return `${juntoHtml()}${topoHtml()}
     <div class="passos" role="tablist">${ord.map((x, i) => { const ok = pernaOk(f.pernas[x]);
       return `<button role="tab" aria-selected="${i === passo}" class="${ok ? 'ok' : ''}" data-passo="${i}"><span class="n">${ok && i !== passo ? '<i data-lucide="check"></i>' : i + 1}</span>${orc.trechos[x].nome}</button>`; }).join('')}</div>
-    <div class="lado-p" id="lado-p"><div class="bloco-t"><span class="t">${pernaTitulo(ti)}</span></div>${pernaCampos(ti)}${passo === 1 ? valorHtml() : ''}</div>`;
+    <div class="lado-p" id="lado-p"><div class="bloco-t"><span class="t">${pernaTitulo(ti)}</span></div>${pernaCampos(ti)}${passo === 1 ? valorHtml() + notasHtml() : ''}</div>`;
 }
 function corpo3() {
   const linha = (ti) => { const t = orc.trechos[ti];
     return `<div class="pe"><div class="pe-t"><b><i data-lucide="${ti ? 'plane-landing' : 'plane-takeoff'}"></i>${t.nome.toUpperCase()}</b><div class="campo">${inp('dia', ti, 'type="date" aria-label="Dia da ' + t.nome.toLowerCase() + '"')}</div></div>
       <div class="rota"><div class="campo">${inp('de', ti, 'aria-label="Sai de"')}</div><i data-lucide="arrow-right"></i><div class="campo">${inp('para', ti, 'aria-label="Chega em"')}</div></div>
-      <div class="hrs">${campo('Saída', inp('sai', ti, 'inputmode="numeric" placeholder="15:35"'))}${campo('Paradas', sel('escalas', ti, ESC))}${campo('Chegada', inp('chega', ti, 'inputmode="numeric" placeholder="21:50"'))}${campo('Duração', inp('duracao', ti, 'placeholder="6h15m"'))}</div>
-      ${maisAberto ? `<div class="tres">${campo('Chega', sel('depois', ti, [['0', 'Mesmo dia'], ['1', '+1 dia']]))}${campo('Mão', sel('malaMao', ti, MAO))}${campo('Despachada', sel('bagagem', ti, BAG))}</div>${campo('Voo <span class="opc">opcional</span>', inp('voo', ti, 'placeholder="AD 4512"'))}` : ''}</div>`; };
+      <div class="hrs">${campo('Saída', inp('sai', ti, 'inputmode="numeric" placeholder="15:35"'))}${campo('Chegada', inp('chega', ti, 'inputmode="numeric" placeholder="21:50"'))}${campo('Duração', inp('duracao', ti, 'placeholder="6h15m"'))}</div>
+      ${escalasHtml(ti)}
+      ${maisAberto ? `<div class="tres">${campo('Chega', sel('depois', ti, [['0', 'Mesmo dia'], ['1', '+1 dia']]))}${campo('Mão', sel('malaMao', ti, MAO))}${campo('Despachada', sel('bagagem', ti, BAG))}</div><div class="duas">${campo('Cabine', sel('cabine', ti, CAB))}${campo('Voo <span class="opc">opcional</span>', inp('voo', ti, 'placeholder="AD 4512"'))}</div>` : ''}</div>`; };
   return `${juntoHtml()}${topoHtml()}${campo('Companhia <span class="opc">a mesma nos dois</span>', `<input data-k="cia" data-ambas value="${esc(f.pernas[0].cia)}" placeholder="Azul, GOL, Latam…">`)}
     <div class="ls">${ordem().map(linha).join('')}
       <div class="tot"><span class="t"><b>Preço final</b><small>ida e volta · ${orc.pax}</small></span>${inp('valor', null, 'inputmode="decimal" placeholder="R$ 1.574" aria-label="Preço final da ida e volta"')}</div></div>
-    <button class="mais" data-mais aria-expanded="${maisAberto}"><i data-lucide="chevron-down"></i>${maisAberto ? 'Menos detalhes' : 'Malas, dia de chegada e número do voo'}</button>`;
+    <button class="mais" data-mais aria-expanded="${maisAberto}"><i data-lucide="chevron-down"></i>${maisAberto ? 'Menos detalhes' : 'Malas, cabine, número do voo e anotações'}</button>${maisAberto ? notasHtml() : ''}`;
 }
 // sem "juntas": o formulário de sempre, só o trecho aberto
 function corpoSo() {
   return `${juntoHtml()}${topoHtml()}<div class="bloco-t"><span class="t"><b>${orc.trechos[trecho].nome} · ${orc.trechos[trecho].de} → ${orc.trechos[trecho].para}</b><small>${orc.trechos[trecho].txt}</small></span></div>${pernaCampos(trecho)}
-    <div class="valor"><div class="lin"><b>Valor deste trecho</b><small>${orc.pax}</small></div>${inp('valor', null, 'inputmode="decimal" placeholder="R$" aria-label="Valor deste trecho"')}</div>`;
+    <div class="valor"><div class="lin"><b>Valor deste trecho</b><small>${orc.pax}</small></div>${inp('valor', null, 'inputmode="decimal" placeholder="R$" aria-label="Valor deste trecho"')}</div>${notasHtml()}`;
 }
 
 function folhaHtml() {
@@ -331,7 +346,7 @@ function salvar() {
     return;
   }
   const h = (p) => `${p.sai} → ${p.chega}${p.depois === '1' ? ' +1' : ''}`;
-  const m = (p) => `${p.escalas === '0' ? 'direto' : `${p.escalas} parada${p.escalas > 1 ? 's' : ''}`} · ${p.bagagem === '0' ? 'sem mala' : `${p.bagagem} mala`}${p.cia ? ` · ${p.cia}` : ''}`;
+  const m = (p) => `${!p.escalas.length ? 'direto' : `${p.escalas.length} escala${p.escalas.length > 1 ? 's' : ''} (${p.escalas.map((e) => e[0].split(' ').pop()).join(', ')})`} · ${p.bagagem === '0' ? 'sem mala' : `${p.bagagem} mala`}${p.cia ? ` · ${p.cia}` : ''}`;
   const valor = `R$ ${f.valor.replace(/^R\$\s*/, '')}`;
   novos.forEach((v) => { v.novo = false; });
   if (junto) {
@@ -346,8 +361,8 @@ function recado(t) { const r = $('#recado'); r.innerHTML = `<i data-lucide="chec
 
 // exemplo pronto pra ver como fica preenchido (atalho do rascunho)
 const EXEMPLO = { valor: '1.574,00', pernas: [
-  { dia: '2027-01-15', de: 'MOC', para: 'Rio de Janeiro SDU', cia: 'Azul', voo: '', sai: '15:35', chega: '21:50', depois: '0', escalas: '1', duracao: '6h15m', malaMao: '1', bagagem: '0' },
-  { dia: '2027-01-17', de: 'Rio de Janeiro GIG', para: 'MOC', cia: 'Azul', voo: '', sai: '14:45', chega: '18:35', depois: '0', escalas: '1', duracao: '3h50m', malaMao: '1', bagagem: '0' }] };
+  { dia: '2027-01-15', de: 'MOC', para: 'Rio de Janeiro SDU', cia: 'Azul', voo: '', sai: '15:35', chega: '21:50', depois: '0', escalas: [['Belo Horizonte CNF', '2h05m']], duracao: '6h15m', malaMao: '1', bagagem: '0', cabine: 'Econômica' },
+  { dia: '2027-01-17', de: 'Rio de Janeiro GIG', para: 'MOC', cia: 'Azul', voo: '', sai: '14:45', chega: '18:35', depois: '0', escalas: [['Belo Horizonte CNF', '0h55m']], duracao: '3h50m', malaMao: '1', bagagem: '0', cabine: 'Econômica' }] };
 
 // ---------- eventos ----------
 document.addEventListener('click', (e) => {
@@ -359,6 +374,8 @@ document.addEventListener('click', (e) => {
   else if (b.dataset.passo != null) { const n = +b.dataset.passo; const dir = n > passo ? 1 : -1; passo = n; redesenharFolha(dir); }
   else if (b.dataset.prox != null) { passo = 1; redesenharFolha(1); }
   else if (b.dataset.mais != null) { maisAberto = !maisAberto; redesenharFolha(); }
+  else if (b.dataset.poeEsc != null) { const ti = +b.dataset.poeEsc, l = f.pernas[ti].escalas; l.push(['', '']); redesenharFolha(); const n = document.querySelector(`[data-esc="${ti}:${l.length - 1}"][data-q="0"]`); if (n) n.focus(); }
+  else if (b.dataset.tiraEsc != null) { const [ti, i] = b.dataset.tiraEsc.split(':').map(Number); f.pernas[ti].escalas.splice(i, 1); redesenharFolha(); }
   else if (b.dataset.salvar != null) salvar();
   else if (b.dataset.ver) { ver = b.dataset.ver; history.replaceState(null, '', `?v=${ver}`); passo = 0; versoes(); if ($('#folha').classList.contains('on')) redesenharFolha(); }
   else if (b.dataset.exemplo != null) { f = { ...novoForm(), ...structuredClone(EXEMPLO) }; if (!$('#folha').classList.contains('on')) { junto = true; abrirFolha(); } else redesenharFolha(); }
@@ -368,7 +385,9 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && $('#folha').classList.contains('on')) fecharFolha();
 });
 document.addEventListener('input', (e) => {
-  const el = e.target; if (!el.dataset || !el.dataset.k || !f) return;
+  const el = e.target; if (!el.dataset || !f) return;
+  if (el.dataset.esc) { const [ti, i] = el.dataset.esc.split(':').map(Number); f.pernas[ti].escalas[i][+el.dataset.q] = el.value; return; }
+  if (!el.dataset.k) return;
   el.classList.remove('erro');
   if (el.dataset.ambas != null) f.pernas.forEach((p) => { p.cia = el.value; });
   else if (el.dataset.p != null) f.pernas[+el.dataset.p][el.dataset.k] = el.value; else f[el.dataset.k] = el.value;
