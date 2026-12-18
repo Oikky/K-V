@@ -235,7 +235,7 @@
       : `<button type="button" class="bt" data-editar="${x.id}">${icone('pencil')}Editar</button><button type="button" class="bt" data-dup="${x.id}">${icone('copy')}Repetir</button><button type="button" class="bt perigo fim" data-apagar="${x.id}" aria-label="Apagar">${icone('trash-2')}</button>`;
     return `<div class="v4c ${on ? 'aberto' : ''} ${x.id === novoId ? 'novo' : ''}" data-v="${x.id}">
       <button type="button" class="v4" data-voo="${x.id}" aria-expanded="${on}"><span class="sitec" data-s="${esc(x.site)}">${esc(x.site.slice(0, 2).toUpperCase())}</span><span class="h">${esc(x.sai)} → ${esc(x.chega)}${x.id === salvoAgora ? `<span class="salvo">${icone('check')}salvo agora</span>` : ''}</span><span class="m">${esc(x.site)} · ${O.dataCurta(x.data)} · ${x.escalas ? `${x.escalas} esc.` : 'direto'} · ${malas}</span><span class="p">${valor(x)}</span><span class="chev">${icone('chevron-down')}</span></button>
-      <div class="det-wrap" ${on ? '' : 'inert'}><div><div class="det"><dl>${linhas.map(([a, b], i) => `<dt style="--i:${i}">${a}</dt><dd style="--i:${i}">${b}</dd>`).join('')}</dl>
+      <div class="det-wrap" ${on ? '' : 'inert'}><div><div class="det"><dl>${linhas.map(([a, b], i) => `<dt style="--i:${i}">${a}</dt><dd style="--i:${i}">${b}</dd>`).join('')}</dl>${O.parHtml(orc, x, 6)}
         <div class="acoes" style="--i:6">${acoes}</div></div></div></div></div>`;
   }
   function voosHtml() {
@@ -356,6 +356,7 @@
     if (b.dataset.abrir) { recado = null; vooAberto = null; folha = false; return abrir(+b.dataset.abrir).catch(erro); }
     if (b.dataset.voltar != null) { sincronizar(); salvarRascunho(); orc = null; form = null; recado = null; folha = false; vooAberto = null; lembrar('kv-barra-orc', null); return desenhar(); }
     if (b.dataset.trecho) { const n = +b.dataset.trecho; if (n === trecho) return; sincronizar(); salvarRascunho(); trocarTrecho(n); novoForm({ site: form.site }); restaurarRascunho(); recado = null; return; }
+    if (b.dataset.irPar) { const k = +b.dataset.irPar, n = +b.dataset.tPar; if (n !== trecho) trocarTrecho(n); vooAberto = k; apagando = null; return syncVoo(); }
     if (b.dataset.voo) { const k = +b.dataset.voo; vooAberto = vooAberto === k ? null : k; apagando = null; return syncVoo(); }
     if (b.dataset.nova != null) { sincronizar(); if (editando && !sujo()) voltarPraNovaQuieto(); return abrirFolha(); }
     if (b.dataset.fecharFolha != null) { sincronizar(); if (editando) return perguntar(voltarPraNova, { oQue: 'Quer salvar antes de sair da edição?' }); return fecharFolha(); }

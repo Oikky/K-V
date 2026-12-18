@@ -124,6 +124,14 @@
   // consolidadora: o preço já é de todos os passageiros, e a volta incluída na ida (inclusa_em) não custa nada sozinha
   const doGrupo = (op) => op.site === 'Consolidadora';
   const custo = (op, o) => (op.inclusa_em ? 0 : doGrupo(op) ? op.preco : custoPessoa(op) * pagantes(o));
+  // ida e volta da consolidadora: o voo do outro trecho (a ida de uma volta, ou as voltas de uma ida)
+  const parDoVoo = (o, op) => (o.opcoes || []).filter((x) => (op.inclusa_em ? x.id === op.inclusa_em : x.inclusa_em === op.id));
+  // o par aparece dentro do detalhe do voo, com um botão pra ir até ele no outro trecho
+  const parHtml = (o, op, i = 0) => parDoVoo(o, op).map((p) => { const t = o.trechos[p.trecho] || {}, qual = op.inclusa_em ? 'ida' : 'volta';
+    const mais = [[p.voo, p.cia].filter(Boolean).join(' '), p.escalas ? `${p.escalas} escala${p.escalas > 1 ? 's' : ''}` : 'direto', p.bagagem ? `${p.bagagem} mala${p.bagagem > 1 ? 's' : ''}` : 'sem mala'].filter(Boolean).map(esc).join(' · ');
+    return `<div class="par-voo" style="--i:${i}"><span class="par-rot">A ${qual} vai junto · ${esc(t.de)} → ${esc(t.para)}</span>
+      <b>${diaCurto(p.data)} ${dataCurta(p.data)} · ${esc(p.sai)} → ${esc(p.chega)}</b><small>${mais}</small>
+      <button type="button" class="par-ir" data-ir-par="${p.id}" data-t-par="${p.trecho}">Ver a ${qual}<i data-lucide="arrow-right"></i></button></div>`; }).join('');
   const precoTxt = (op) => (op.inclusa_em ? 'incluída na ida' : `${fmt.brl(op.preco)}${doGrupo(op) ? ' (todos)' : ''}`);
 
   // ---------- trilha: as quatro telas do atendimento, em ordem ----------
@@ -150,5 +158,5 @@
 
   window.KVOrc = { aeroportos: AEROPORTOS, aeroporto, cidadeCurta, etapas: ETAPAS, etapa, idade, parado, dataCurta, rota, destino, esc, roteiros, letra, cidades, diasTexto,
     sites: SITES, site, internacional: (o) => o.trechos.some((t) => aeroporto(t.de).int || aeroporto(t.para).int), janelaDias, diaCurto, pagantes, total, fmtPax, fmt, taxaTxt, lerReais, isoDia,
-    usarProgramas, valorMilhaPadrao, custoPessoa, custo, doGrupo, precoTxt, trilha, passos, telaDa };
+    usarProgramas, valorMilhaPadrao, custoPessoa, custo, doGrupo, parDoVoo, parHtml, precoTxt, trilha, passos, telaDa };
 })();

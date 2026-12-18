@@ -491,3 +491,14 @@ body.vendo-como .area { padding-top: 64px; }
 .form-op .tres { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .form-op .duas > *, .form-op .tres > * { min-width: 0; }
 @media (prefers-reduced-motion: reduce) { .form-op .junto input, .form-op .junto input::after { transition: none; } }
+
+/* ida e volta da consolidadora: o voo par aparece dentro do detalhe, com o botão pra ir até ele */
+.par-voo { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; align-items: center; margin: 0 0 12px; padding: 10px 12px; border: 1px dashed var(--teal-soft, var(--line)); border-radius: 12px; background: var(--surface-2, transparent); }
+.par-voo .par-rot { grid-column: 1 / -1; font-size: 12px; font-weight: 700; color: var(--text-3); }
+.par-voo b { font-variant-numeric: tabular-nums; } .par-voo small { grid-column: 1; color: var(--text-2); font-size: 13px; }
+.par-voo .par-ir { grid-column: 2; grid-row: 2 / 4; display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: none; color: var(--text); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.par-voo .par-ir svg { width: 15px; height: 15px; }
+@media (hover: hover) and (pointer: fine) { .par-voo .par-ir:hover { border-color: var(--orange); color: var(--orange); } }
+.det .par-voo { opacity: 0; transform: translateY(-6px); transition: opacity .12s ease, transform .2s var(--eo); }
+.aberto .det .par-voo { opacity: 1; transform: none; transition: opacity .25s ease calc(.06s + var(--i, 0) * .03s), transform .3s var(--eo) calc(.06s + var(--i, 0) * .03s); }
+@media (prefers-reduced-motion: reduce) { .det .par-voo { transform: none; } }

@@ -148,7 +148,7 @@ KVTelas['orcamento'] = function () {
     const acoes = confirmarApagar === op.id
       ? `<span class="pergunta">Apagar este voo?</span><button class="btn perigo" data-del="${op.id}"><i data-lucide="trash-2"></i>Sim, apagar</button><button class="btn" data-cancela>Não</button>`
       : podeLancar() ? `<button class="btn" data-editar-op="${op.id}"><i data-lucide="pencil"></i>Editar</button>${o.trechos.length > 1 ? `<button class="btn" data-mover-op="${op.id}"><i data-lucide="move-right"></i>Mover pra outro trecho</button>` : ''}<button class="btn" data-dup="${op.id}"><i data-lucide="copy"></i>Repetir com outros dados</button><button class="btn perigo fim" data-pede-del="${op.id}"><i data-lucide="trash-2"></i>Apagar</button>` : '';
-    return `<dl class="linhas">${linhas.map(([r, v], i) => `<dt style="--i:${i}">${r}</dt><dd style="--i:${i}">${v}</dd>`).join('')}</dl>${acoes ? `<div class="acoes-v" style="--i:${linhas.length}">${acoes}</div>` : ''}`;
+    return `<dl class="linhas">${linhas.map(([r, v], i) => `<dt style="--i:${i}">${r}</dt><dd style="--i:${i}">${v}</dd>`).join('')}</dl>${O.parHtml(o, op, linhas.length)}${acoes ? `<div class="acoes-v" style="--i:${linhas.length}">${acoes}</div>` : ''}`;
   }
   // consolidadora: o valor é de todos os passageiros; a volta pode estar incluída no valor da ida
   const voltasDe = (op) => o.opcoes.filter((v) => v.inclusa_em === op.id);
@@ -414,6 +414,11 @@ KVTelas['orcamento'] = function () {
         if (aberto) { const p = new URLSearchParams(location.search); p.set('voo', k); history.replaceState(history.state, '', '?' + p); }
         else KVShell.irPara({ voo: k });
         syncVoo(); return; }
+      // ida e volta juntas: vai pro outro trecho já com o par aberto
+      const ip = e.target.closest('[data-ir-par]');
+      if (ip) { e.stopImmediatePropagation(); const k = +ip.dataset.irPar, n = +ip.dataset.tPar; confirmarApagar = null;
+        if (n !== trechoSel()) trocarTrecho(n); // troca no mesmo passo do histórico: voltar continua só fechando o voo
+        const q = new URLSearchParams(location.search); q.set('voo', k); history.replaceState(history.state, '', '?' + q); desenhado = semVoo(); syncVoo(); return; }
       const l = e.target.closest('[data-link]'); if (l) { e.stopImmediatePropagation(); window.open(l.dataset.link, '_blank', 'noopener'); return; }
       const pd = e.target.closest('[data-pede-del]'); if (pd) { e.stopImmediatePropagation(); confirmarApagar = +pd.dataset.pedeDel; render(); return; }
       if (e.target.closest('[data-cancela]')) { e.stopImmediatePropagation(); confirmarApagar = null; render(); return; }
