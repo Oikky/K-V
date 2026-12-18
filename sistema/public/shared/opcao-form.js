@@ -14,7 +14,12 @@
   const campo = (id, rotulo, html, cls = '') => `<div class="campo ${cls}"><label for="${id}">${rotulo}</label>${html}</div>`;
   const entrada = (f, attrs, valor) => `<input id="f-${f}" data-f="${f}" ${attrs} value="${esc(valor ?? '')}">`;
 
-  function html(t, r = {}, { dia: diaPadrao } = {}) {
+  // idas da consolidadora em que a volta do trecho ti pode estar incluída: trechos antes, do mesmo roteiro (menos = a que está sendo editada)
+  const idasPara = (o, ti, menos) => (o.opcoes || []).filter((x) => x.site === 'Consolidadora' && !x.inclusa_em && x.id !== menos && x.trecho < ti
+    && (o.trechos[x.trecho].roteiro || 0) === (o.trechos[ti].roteiro || 0));
+  const idaTxt = (x) => `${O.dataCurta(x.data)} ${x.sai}${x.consolidadora ? ` · ${x.consolidadora}` : ''} · ${O.fmt.brl(x.preco)}`;
+
+  function html(t, r = {}, { dia: diaPadrao, idas = [] } = {}) {
     const s = r.site || 'Smiles', din = eDinheiro(s);
     const dia = r.data || diaPadrao || t.data, depois = +(r.depois || 0);
     const escalas = r.escalasOnde || [];
@@ -38,8 +43,10 @@
       <h3 class="form-grupo">Malas</h3>
       <div class="duas">${campo('f-mao', 'Mala de mão', `<select id="f-mao" data-f="malaMao">${[['1', 'Inclusa'], ['0', 'Não inclusa'], ['', 'Não sei']].map(([v, n]) => `<option value="${v}" ${String(r.malaMao ?? '1') === v ? 'selected' : ''}>${n}</option>`).join('')}</select>`)}
         ${campo('f-bagagem', 'Mala despachada', `<select id="f-bagagem" data-f="bagagem">${[0, 1, 2, 3].map((n) => `<option value="${n}" ${+(r.bagagem || 0) === n ? 'selected' : ''}>${n ? `${n} inclusa${n > 1 ? 's' : ''}` : 'Não inclusa'}</option>`).join('')}</select>`)}</div>
-      <h3 class="form-grupo">Valores, por pessoa</h3>
-      ${din ? campo('f-preco', s === 'Consolidadora' ? 'Preço, com taxas' : 'Preço em dinheiro', entrada('preco', 'inputmode="decimal" placeholder="R$"', r.preco))
+      <h3 class="form-grupo">${s === 'Consolidadora' ? 'Valor, de todos os passageiros' : 'Valores, por pessoa'}</h3>
+      ${s === 'Consolidadora' && idas.length ? campo('f-inclusa', 'O valor desta volta', `<select id="f-inclusa" data-f="inclusaEm" data-combo="nao"><option value="">Tem valor próprio</option>${idas.map((x) => `<option value="${x.id}" ${String(r.inclusaEm || '') === String(x.id) ? 'selected' : ''}>Já está no valor da ida: ${esc(idaTxt(x))}</option>`).join('')}</select>`) : ''}
+      ${din && s === 'Consolidadora' && r.inclusaEm && idas.some((x) => String(x.id) === String(r.inclusaEm)) ? '<p class="ajuda">A volta vai junto com essa ida na proposta, sem valor separado.</p>'
+        : din ? campo('f-preco', s === 'Consolidadora' ? 'Valor total, com taxas' : 'Preço em dinheiro', entrada('preco', 'inputmode="decimal" placeholder="R$"', r.preco))
         : `<div class="duas">${campo('f-milhas', 'Milhas', entrada('milhas', 'inputmode="numeric" placeholder="45.000"', r.milhas))}${campo('f-taxa', 'Taxa <span class="opc">pode pôr depois</span>', entrada('taxa', 'inputmode="decimal" placeholder="R$"', r.taxa))}</div>
         ${campo('f-mmala', 'Milhas com mala despachada', entrada('milhasMala', 'inputmode="numeric" placeholder="Se o site cobra a mala à parte"', r.milhasMala))}`}
       <h3 class="form-grupo">Anotações</h3>
@@ -76,13 +83,15 @@
     const taxa = String(v.taxa || '').trim() === '0' ? 0 : O.lerReais(v.taxa), preco = O.lerReais(v.preco);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(v.data || '')) erros.push('data');
     if (!sai) erros.push('sai'); if (!chega) erros.push('chega');
-    if (din && !preco) erros.push('preco'); if (!din && !milhas) erros.push('milhas');
+    // volta da consolidadora com o valor já na ida: sem preço próprio
+    const inclusa = v.site === 'Consolidadora' && v.inclusaEm ? +v.inclusaEm : null;
+    if (din && !inclusa && !preco) erros.push('preco'); if (!din && !milhas) erros.push('milhas');
     if (erros.length) return { erros };
     const voo = String(v.voo || '').trim().toUpperCase();
     const escalasOnde = (v.escalasOnde || []).map(([l, tm]) => [lugarEscala(l), tempo(tm)]).filter(([l]) => l);
     return { erros, dados: { site: v.site, data: v.data, sai, chega, voo, cia: String(v.cia || '').trim() || voo.split(' ')[0] || v.site,
       escalas: escalasOnde.length, escalasOnde, bagagem: +v.bagagem || 0,
-      milhas: din ? null : Math.round(milhas), taxa: din ? null : taxa, preco: din ? preco : null, link: String(v.link || '').trim(),
+      milhas: din ? null : Math.round(milhas), taxa: din ? null : taxa, preco: din && !inclusa ? preco : null, inclusaEm: inclusa, link: String(v.link || '').trim(),
       // aeroporto igual ao do trecho não precisa ficar guardado na opção
       de: de && de !== lugarEscala(t.de) ? de : null, para: para && para !== lugarEscala(t.para) ? para : null,
       cabine: v.cabine && v.cabine !== CABINES[0] ? v.cabine : null,
@@ -97,7 +106,7 @@
     chega: op.chega.replace(/ \+\d$/, ''), depois: (/ \+(\d)$/.exec(op.chega) || [])[1] || 0, duracao: op.duracao || '',
     escalasOnde: op.escalasOnde || Array.from({ length: op.escalas }, () => ['', '']), bagagem: op.bagagem, malaMao: op.mala_mao == null ? '' : String(op.mala_mao),
     cabine: op.cabine || '', milhas: op.milhas ? O.fmt.pts(op.milhas) : '', taxa: reais(op.taxa), preco: reais(op.preco), milhasMala: op.milhas_mala ? O.fmt.pts(op.milhas_mala) : '',
-    destaque: op.destaque || '', obs: op.obs || '', link: op.link, consolidadora: op.consolidadora || '' });
+    destaque: op.destaque || '', obs: op.obs || '', link: op.link, consolidadora: op.consolidadora || '', inclusaEm: op.inclusa_em ? String(op.inclusa_em) : '' });
 
   // milhas: só número, com o ponto do milhar aparecendo enquanto escreve
   document.addEventListener('input', (e) => {
@@ -113,5 +122,5 @@
     el.setSelectionRange(pos, pos);
   });
 
-  window.KVOpcao = { html, ler, montar, deOpcao, DESTAQUES, eDinheiro };
+  window.KVOpcao = { html, ler, montar, deOpcao, idasPara, DESTAQUES, eDinheiro };
 })();

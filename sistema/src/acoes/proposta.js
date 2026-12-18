@@ -31,7 +31,8 @@ acao('prop.salvar', ['dono', 'pesquisa'], async ({ db, usuario }, { orcamento: o
   // antes de enviar dá pra tirar todas (a etapa continua "pesquisado"); depois de enviada precisa de pelo menos uma
   const min = o.etapa === 'pesquisado' ? 0 : 1;
   if (!Array.isArray(combos) || combos.length < min || combos.length > 3 * nRot) throw new Recusa(`A proposta tem de ${min} a ${3 * nRot} combinações`);
-  const opcoes = (await db.prepare('SELECT id, trecho FROM opcoes WHERE orcamento_id = ?').bind(o.id).all()).results;
+  const opcoes = (await db.prepare('SELECT id, trecho, inclusa_em FROM opcoes WHERE orcamento_id = ?').bind(o.id).all()).results;
+  const incluida = Object.fromEntries(opcoes.filter((x) => x.inclusa_em).map((x) => [x.id, x.inclusa_em]));
   const trechoDa = Object.fromEntries(opcoes.map((x) => [x.id, x.trecho]));
   const atuais = (await db.prepare('SELECT id FROM combos WHERE orcamento_id = ?').bind(o.id).all()).results.map((c) => c.id);
 
@@ -41,6 +42,10 @@ acao('prop.salvar', ['dono', 'pesquisa'], async ({ db, usuario }, { orcamento: o
     if (!usados.length || usados.some((ti) => trechoDa[c.escolha[ti]] !== ti) || new Set(usados.map((ti) => posDe[ti])).size !== usados.length
       // completa: posições 0..m-1, e o roteiro do último trecho tem m trechos
       || Math.max(...usados.map((ti) => posDe[ti])) !== usados.length - 1 || roteiroDe.filter((r) => r === roteiroDe[usados.find((ti) => posDe[ti] === usados.length - 1)]).length !== usados.length) throw new Recusa('Combinação com voo que não é deste orçamento');
+    // consolidadora: volta incluída no valor da ida só vai com essa ida, e a ida só vai com uma volta dela
+    const ids = usados.map((ti) => c.escolha[ti]);
+    if (ids.some((id) => incluida[id] && !ids.includes(incluida[id]))
+      || ids.some((id) => opcoes.some((v) => v.inclusa_em === id && c.escolha[v.trecho] != null && incluida[c.escolha[v.trecho]] !== id))) throw new Recusa('A ida e a volta da consolidadora vão juntas na mesma combinação');
     const milha = {};
     for (const [p, v] of Object.entries(c.milha || {})) { if (!inteiro(v, 1, 1_000_000)) throw new Recusa('Valor da milha inválido'); milha[p] = v; }
     if (c.livre != null && !inteiro(c.livre, 1, 1_000_000_00)) throw new Recusa('Preço inválido');

@@ -17,7 +17,7 @@ KVTelas['emissao'] = function () {
   const emissao = (ti) => o.emissoes.find((e) => e.trecho === ti);
   const escolha = (ti) => (escolhas[ti] = escolhas[ti] || { contaId: null, localizador: '', obs: '', sugerida: false, cartao: undefined, pago: null });
   // o que vai pro cartão da K&V: a taxa (em pontos) ou a passagem inteira (em dinheiro), pra todos os pagantes
-  const valorCartao = (ti) => { const x = opDo(ti), pag = O.pagantes(o); return (emPontos(ti) ? x.taxa || 0 : x.preco || 0) * pag; };
+  const valorCartao = (ti) => { const x = opDo(ti), pag = O.pagantes(o); return emPontos(ti) ? (x.taxa || 0) * pag : O.custo(x, o); };
   const reais = (c) => (c ? (c / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '');
   const nomeCartao = (id) => { const c = KV.cartao(id); return c ? `${c.nome}${c.final ? ` · ${c.final}` : ''}` : 'outro cartão'; };
   const contaDe = (cid) => contas.find((c) => c.id === cid);
@@ -75,7 +75,8 @@ KVTelas['emissao'] = function () {
     const cab = `<div class="cab"><span class="pq">${P.nomeTrecho(o, ti)} · ${P.diaSem(x.data)} ${O.dataCurta(x.data)} · ${t.de} → ${t.para} · <span class="sitio" data-s="${esc(x.site)}">${esc(x.site)}</span></span>
       <span class="hora">${hora(x)}</span><span class="pq">${[x.voo, x.escalas ? `${x.escalas} escala${x.escalas > 1 ? 's' : ''}` : 'direto', x.bagagem && 'com mala'].filter(Boolean).map(esc).join(' · ')}</span></div>`;
     const gasto = pts ? `<div class="gasto"><b>${fmt.pts(x.milhas * pag)} pts</b><span>+ ${x.taxa == null ? 'taxa a ver' : `${fmt.brl(x.taxa * pag)} de taxa`} · ${pag} ${pag > 1 ? 'pagantes' : 'pagante'}</span></div>`
-      : `<div class="gasto"><b>${fmt.brl(x.preco * pag)}</b><span>em dinheiro · ${pag} ${pag > 1 ? 'pagantes' : 'pagante'}</span></div>`;
+      : x.inclusa_em ? '<div class="gasto"><b>Incluída na ida</b><span>a consolidadora cobrou a ida e volta juntas</span></div>'
+      : `<div class="gasto"><b>${fmt.brl(O.custo(x, o))}</b><span>em dinheiro · ${pag} ${pag > 1 ? 'pagantes' : 'pagante'}</span></div>`;
     if (e) {
       const c = e.conta_id && contaDe(e.conta_id);
       const canto = `<span class="canto"><button data-menu="${e.id}" aria-haspopup="menu" aria-expanded="${menuAberto === e.id}" aria-label="Corrigir ou desfazer esta emissão"><i data-lucide="menu"></i></button></span>${menuAberto === e.id ? menuEmissao(e, c) : ''}`;

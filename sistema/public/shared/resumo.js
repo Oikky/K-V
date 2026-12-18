@@ -49,7 +49,9 @@
     if (op.bagagem) linhas.push(`- Mala Despachada: ${op.bagagem}`);
     const comMala = op.milhas_mala && op.milhas_mala !== op.milhas;
     // consolidadora: em dinheiro, sem milhas
-    if (op.milhas == null) linhas.push(`Valor: ${brl(op.preco)}`);
+    if (op.inclusa_em) linhas.push('Valor: incluído no valor da ida');
+    else if (O.doGrupo(op)) linhas.push(`Valor${o.opcoes.some((v) => v.inclusa_em === op.id) ? ' da ida e volta' : ''}, todos os passageiros: ${brl(op.preco)}`);
+    else if (op.milhas == null) linhas.push(`Valor: ${brl(op.preco)}`);
     else linhas.push(`Quantidade de Milhas: ${O.fmt.pts(op.milhas)}${comMala ? ` ou ${O.fmt.pts(op.milhas_mala)} com mala` : ''}${taxa ? ` + ${brl(taxa)}` : ''}`);
     if (comValor && vm && op.milhas != null) linhas.push(`Valor: ${valor(op.milhas)}${comMala ? ` ou ${valor(op.milhas_mala)} com mala` : ''}`);
     if (op.obs) linhas.push(op.obs);

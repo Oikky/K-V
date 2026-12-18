@@ -80,9 +80,9 @@ KVTelas['orcamento'] = function () {
   // milhas curtas: 51.000 → 51k, 129.500 → 130k
   const kMil = (n) => `${(n / 1000).toLocaleString('pt-BR', { maximumFractionDigits: n >= 100000 ? 0 : 1 })}k`;
   // o mais barato: pro dono, pelo custo; pra quem pesquisa, pelas milhas (ou o preço em dinheiro)
-  const peso = (x) => (dono ? O.custoPessoa(x) : x.milhas != null ? x.milhas : x.preco);
-  const maisBarata = (l) => [...l].sort((a, b) => peso(a) - peso(b))[0];
-  const curto = (x) => (x.milhas != null ? kMil(x.milhas) : `R$${Math.round(x.preco / 100)}`);
+  const peso = (x) => (dono ? O.custo(x, o) : x.milhas != null ? x.milhas : x.preco);
+  const maisBarata = (l) => l.filter((x) => !x.inclusa_em).sort((a, b) => peso(a) - peso(b))[0];
+  const curto = (x) => (x.milhas != null ? kMil(x.milhas) : x.inclusa_em ? 'na ida' : `R$${Math.round(x.preco / 100)}`);
   function filtroDias(ti, dias) {
     const dia = KVShell.param('dia'), pedidos = [o.trechos[ti].data, ...o.trechos[ti].outrasDatas];
     const n = (d) => opsDo(ti).filter((x) => x.data === d).length;
@@ -137,8 +137,8 @@ KVTelas['orcamento'] = function () {
       ['Voo', [op.voo, op.cia, op.cabine].filter(Boolean).map(esc).join(' · ')],
       ['Escalas', `${op.escalas ? `${op.escalas} escala${op.escalas > 1 ? 's' : ''}` : 'direto'}${onde ? ` · ${esc(onde)}` : ''}`],
       ['Bagagem', op.bagagem ? `${op.bagagem > 1 ? `${op.bagagem} malas` : '1 mala'}${op.milhas_mala ? ` (+ ${fmt.pts(op.milhas_mala)} pts)` : ''}` : 'sem mala despachada'],
-      eDinheiro(op.site) ? ['Preço', `${fmt.brl(op.preco)} por pessoa`] : ['Milhas e taxa', `${fmt.pts(op.milhas)} pts + ${O.taxaTxt(op.taxa)} por pessoa`],
-      dono ? ['Custo total', fmt.brl(O.custo(op, o))] : null,
+      eDinheiro(op.site) ? ['Preço', precoLongo(op)] : ['Milhas e taxa', `${fmt.pts(op.milhas)} pts + ${O.taxaTxt(op.taxa)} por pessoa`],
+      dono && !op.inclusa_em ? ['Custo total', fmt.brl(O.custo(op, o))] : null,
       fora.length ? ['Fora do pedido', `<span class="warn-t">${fora.join(' · ')}</span>`] : null,
       op.destaque ? ['Destaque', esc(op.destaque)] : null,
       op.obs ? ['Obs.', esc(op.obs)] : null,
@@ -150,13 +150,20 @@ KVTelas['orcamento'] = function () {
       : podeLancar() ? `<button class="btn" data-editar-op="${op.id}"><i data-lucide="pencil"></i>Editar</button>${o.trechos.length > 1 ? `<button class="btn" data-mover-op="${op.id}"><i data-lucide="move-right"></i>Mover pra outro trecho</button>` : ''}<button class="btn" data-dup="${op.id}"><i data-lucide="copy"></i>Repetir com outros dados</button><button class="btn perigo fim" data-pede-del="${op.id}"><i data-lucide="trash-2"></i>Apagar</button>` : '';
     return `<dl class="linhas">${linhas.map(([r, v], i) => `<dt style="--i:${i}">${r}</dt><dd style="--i:${i}">${v}</dd>`).join('')}</dl>${acoes ? `<div class="acoes-v" style="--i:${linhas.length}">${acoes}</div>` : ''}`;
   }
+  // consolidadora: o valor é de todos os passageiros; a volta pode estar incluída no valor da ida
+  const voltasDe = (op) => o.opcoes.filter((v) => v.inclusa_em === op.id);
+  function precoLongo(op) {
+    if (op.inclusa_em) { const ida = o.opcoes.find((x) => x.id === op.inclusa_em); return `incluída no valor da ida${ida ? ` (${fmt.brl(ida.preco)} pela ida e volta, todos os passageiros)` : ''}`; }
+    if (O.doGrupo(op)) return `${fmt.brl(op.preco)} de todos os passageiros${voltasDe(op).length ? ', ida e volta' : ''}`;
+    return `${fmt.brl(op.preco)} por pessoa`;
+  }
   function cartaoOp(op, melhor) {
     const on = vooAberto() === op.id, dinheiro = eDinheiro(op.site);
     return `<div class="v4c ${on ? 'aberto' : ''} ${op.id === ultimaNova ? 'nova' : ''}" data-k="${op.id}">
       <button class="v4 ${melhor ? 'menor' : ''}" data-voo="${op.id}" aria-expanded="${on}">
         <span class="site" data-s="${esc(op.site)}">${esc(op.site)}</span>
         <span class="h">${O.diaCurto(op.data)} ${O.dataCurta(op.data)} · ${op.sai} → ${esc(op.chega.replace(/ \+\d$/, ''))}${/\+\d$/.test(op.chega) ? `<small>${op.chega.slice(-2)}</small>` : ''}</span>
-        <span class="p">${dinheiro ? fmt.brl(op.preco) : `${fmt.pts(op.milhas)} <small class="u">pts</small>`}<small>${dinheiro ? 'em dinheiro' : `+ ${O.taxaTxt(op.taxa)}`}</small></span>
+        <span class="p">${!dinheiro ? `${fmt.pts(op.milhas)} <small class="u">pts</small>` : op.inclusa_em ? 'Incluída' : fmt.brl(op.preco)}<small>${!dinheiro ? `+ ${O.taxaTxt(op.taxa)}` : op.inclusa_em ? 'no valor da ida' : O.doGrupo(op) ? (voltasDe(op).length ? 'ida e volta, todos' : 'todos os passageiros') : 'em dinheiro'}</small></span>
         <span class="m">${op.escalas ? `${op.escalas} escala${op.escalas > 1 ? 's' : ''}` : 'direto'} · ${op.bagagem ? (op.bagagem > 1 ? `${op.bagagem} malas` : '1 mala') : 'sem mala'}${op.voo ? ` · ${esc(op.voo)}` : ''}${melhor ? `<span class="melhor">${dono ? 'menor custo' : 'menos milhas'}</span>` : ''}${foraDoPedido(op).length ? '<span class="fora">fora do pedido</span>' : ''}</span>
         <span class="chev"><i data-lucide="chevron-down"></i></span></button>
       <div class="det-wrap" ${on ? '' : 'inert'}><div><div class="det">${detalheOp(op)}</div></div></div></div>`;
@@ -165,7 +172,7 @@ KVTelas['orcamento'] = function () {
     const ti = trechoSel(), t = o.trechos[ti], dia = KVShell.param('dia'), n = opsDo(ti).length;
     const dias = [...new Set(opsDo(ti).map((x) => x.data))].sort();
     const l = opsDo(ti).filter((x) => !dia || x.data === dia)
-      .sort(dono ? (a, b) => O.custoPessoa(a) - O.custoPessoa(b) : (a, b) => a.data.localeCompare(b.data) || (a.milhas || 1e9) - (b.milhas || 1e9));
+      .sort(dono ? (a, b) => O.custo(a, o) - O.custo(b, o) : (a, b) => a.data.localeCompare(b.data) || (a.milhas || 1e9) - (b.milhas || 1e9));
     const melhor = l.length > 1 ? maisBarata(l) : null;
     const mais = podeLancar() ? `<button class="lancar" data-nova><i data-lucide="plus"></i>${n ? 'Lançar outro voo' : 'Lançar o primeiro voo'} em ${esc(t.de)} → ${esc(t.para)}<kbd>N</kbd></button>` : '';
     return `<h3>${esc(t.de)} → ${esc(t.para)}<small>${O.diaCurto(t.data)} ${O.dataCurta(t.data)} · ${n} ${n === 1 ? 'voo' : 'voos'}</small></h3>
@@ -254,7 +261,7 @@ KVTelas['orcamento'] = function () {
   // o formulário da opção é o mesmo da barra da extensão: shared/opcao-form.js
   function formOp() {
     const t = o.trechos[trechoSel()];
-    return `<div class="form-op">${KVOpcao.html(t, rascunho || {}, { dia: KVShell.param('dia') })}
+    return `<div class="form-op">${KVOpcao.html(t, rascunho || {}, { dia: KVShell.param('dia'), idas: KVOpcao.idasPara(o, trechoSel(), editando) })}
       <span class="lanc">${editando ? 'Enter salva a alteração.' : 'Enter salva e deixa o painel aberto pra próxima. Site e dia continuam.'}</span></div>`;
   }
   const lerCampos = () => KVOpcao.ler(dlg);
@@ -289,6 +296,8 @@ KVTelas['orcamento'] = function () {
     dlg.querySelectorAll('[data-x]').forEach((b) => b.onclick = tentarFechar);
     dlg.querySelector('[data-salvar]').onclick = salvarOp;
     dlg.querySelector('[data-f="site"]').onchange = () => { rascunho = lerCampos(); abrirNova(); KVShell.icones(); dlg.querySelector('[data-f="site"]').focus(); };
+    const inc = dlg.querySelector('[data-f="inclusaEm"]');
+    if (inc) inc.onchange = () => { rascunho = lerCampos(); abrirNova(); KVShell.icones(); dlg.querySelector('[data-f="inclusaEm"]').focus(); };
     dlg.querySelectorAll('[data-f], [data-esc]').forEach((el) => el.addEventListener('input', () => { rascunho = lerCampos(); }));
     // dia diferente muda as datas do "Chega no dia"
     dlg.querySelector('[data-f="data"]').addEventListener('change', () => { rascunho = lerCampos(); abrirNova(); KVShell.icones(); dlg.querySelector('[data-f="data"]').focus(); });

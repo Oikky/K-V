@@ -81,7 +81,7 @@
   // Fechar a barra, trocar de orçamento, a internet cair na hora de salvar: ao voltar, está tudo lá. Só some depois de salvo.
   const chaveRasc = () => orc && `kv-barra-rasc:${orc.id}:${trecho}`;
   // o que conta pra saber se o formulário mudou (normalizado: aeroporto igual ao do trecho, "mesmo dia" etc. não contam)
-  const CAMPOS_SIG = ['site', 'data', 'cia', 'voo', 'de', 'para', 'sai', 'chega', 'depois', 'duracao', 'bagagem', 'malaMao', 'cabine', 'milhas', 'taxa', 'preco', 'milhasMala', 'destaque', 'obs', 'link', 'consolidadora'];
+  const CAMPOS_SIG = ['site', 'data', 'cia', 'voo', 'de', 'para', 'sai', 'chega', 'depois', 'duracao', 'bagagem', 'malaMao', 'cabine', 'milhas', 'taxa', 'preco', 'milhasMala', 'destaque', 'obs', 'link', 'consolidadora', 'inclusaEm'];
   function assinatura(f) {
     const t = orc.trechos[trecho];
     return JSON.stringify([CAMPOS_SIG.map((k) => {
@@ -225,11 +225,11 @@
   const nota = () => { const n = [orc.pedido, orc.observacao].filter(Boolean).join(' · '); return n ? `<details class="b-nota"><summary>${icone('message-square-text')}<span>${esc(n)}</span></summary></details>` : ''; };
   const trechosA = () => (orc.trechos.length > 1 ? `<div class="trs" role="tablist" aria-label="Trechos"><span class="ind" data-ind></span>${orc.trechos.map((x, i) => { const n = opsDo(i).length;
     return `<button type="button" class="tr" role="tab" aria-selected="${i === trecho}" data-trecho="${i}"><b>${esc(x.de)} → ${esc(x.para)}</b><small>${n ? `<span class="ok">${n} ${n > 1 ? 'voos' : 'voo'}</span>` : 'sem voo'}${O.roteiros(orc).length > 1 ? ` · ${O.letra(x.roteiro || 0)}` : ''}</small></button>`; }).join('')}</div>` : '');
-  const valor = (x) => (x.milhas ? `${O.fmt.pts(x.milhas)} mi<small>+ ${O.taxaTxt(x.taxa)}</small>` : `${O.fmt.brl(x.preco)}<small>${x.site === 'Consolidadora' ? 'consolidadora' : 'dinheiro'}</small>`);
+  const valor = (x) => (x.milhas ? `${O.fmt.pts(x.milhas)} mi<small>+ ${O.taxaTxt(x.taxa)}</small>` : x.inclusa_em ? 'Incluída<small>no valor da ida</small>' : `${O.fmt.brl(x.preco)}<small>${x.site === 'Consolidadora' ? 'consolidadora, todos' : 'dinheiro'}</small>`);
   function vooHtml(x) {
     const on = vooAberto === x.id, malas = x.bagagem ? `${x.bagagem} mala${x.bagagem > 1 ? 's' : ''}` : 'sem mala';
     const linhas = [['Dia', `${O.diaCurto(x.data)} ${O.dataCurta(x.data)}`], ['Voo', [x.voo, x.cia].filter(Boolean).map(esc).join(' · ') || '—'], ['Horário', `${esc(x.sai)} → ${esc(x.chega)}`], ['Tempo', esc(x.duracao || '—')],
-      ['Escalas e malas', `${x.escalas ? `${x.escalas} escala${x.escalas > 1 ? 's' : ''}` : 'direto'} · ${malas}`], ...(x.consolidadora ? [['Consolidadora', esc(x.consolidadora)]] : []), ['Por pessoa', x.milhas ? `${O.fmt.pts(x.milhas)} milhas + ${O.taxaTxt(x.taxa)}` : O.fmt.brl(x.preco)]];
+      ['Escalas e malas', `${x.escalas ? `${x.escalas} escala${x.escalas > 1 ? 's' : ''}` : 'direto'} · ${malas}`], ...(x.consolidadora ? [['Consolidadora', esc(x.consolidadora)]] : []), O.doGrupo(x) ? ['Valor', x.inclusa_em ? 'incluída no valor da ida' : `${O.fmt.brl(x.preco)} de todos os passageiros`] : ['Por pessoa', x.milhas ? `${O.fmt.pts(x.milhas)} milhas + ${O.taxaTxt(x.taxa)}` : O.fmt.brl(x.preco)]];
     const acoes = apagando === x.id
       ? `<span class="pergunta">Apagar este voo?</span><button type="button" class="bt perigo" data-apagar-sim="${x.id}">${icone('trash-2')}Apagar</button><button type="button" class="bt" data-apagar-nao>Não</button>`
       : `<button type="button" class="bt" data-editar="${x.id}">${icone('pencil')}Editar</button><button type="button" class="bt" data-dup="${x.id}">${icone('copy')}Repetir</button><button type="button" class="bt perigo fim" data-apagar="${x.id}" aria-label="Apagar">${icone('trash-2')}</button>`;
@@ -244,7 +244,7 @@
       ${ops.length ? ops.map(vooHtml).join('') : '<p class="falta">Nenhum voo neste trecho ainda.</p>'}
       <button type="button" class="lancar" data-nova>${icone('plus')}Lançar voo neste trecho</button>`;
   }
-  const campos = () => KVOpcao.html(orc.trechos[trecho], form)
+  const campos = () => KVOpcao.html(orc.trechos[trecho], form, { idas: KVOpcao.idasPara(orc, trecho, editando) })
     + (naExtensao && aba.url && /^https:/.test(aba.url) && form.link !== aba.url ? `<button type="button" class="b-usar" data-usar-aba>${icone('link')}Usar o endereço da aba aberta como link</button>` : '');
   function folhaHtml() {
     const t = orc.trechos[trecho], ed = editando && (orc.opcoes || []).find((x) => x.id === editando);
@@ -388,6 +388,7 @@
     }
     if (f) { sincronizar(); salvarRascunho(); }
     if (f === 'site') { form.travadoSite = true; desenhar(); }
+    if (f === 'inclusaEm') desenhar(); // com o valor na ida, o campo do preço some
     if (f === 'data') desenhar(); // o "Chega no dia" acompanha o dia escolhido
   });
   app.addEventListener('input', (e) => {

@@ -18,6 +18,7 @@ async function podeLancar(db, u, o) {
   throw new Recusa('Esse orçamento já saiu da pesquisa', 403);
 }
 
+const temVolta = async (db, id) => !!(await db.prepare('SELECT 1 FROM opcoes WHERE inclusa_em = ? LIMIT 1').bind(id).first());
 const ehHora = (s) => /^([01]\d|2[0-3]):[0-5]\d$/.test(s);
 const ehData = (s) => /^\d{4}-\d{2}-\d{2}$/.test(s);
 const inteiro = (n, min, max) => Number.isInteger(n) && n >= min && n <= max;
@@ -60,18 +61,28 @@ acao('op.salvar', ['dono', 'pesquisa'], async ({ db, usuario, quando }, d) => {
   // malas despachadas: quantidade (a barra manda sim/não)
   const malas = d.bagagem === true ? 1 : d.bagagem === false || d.bagagem == null ? 0 : d.bagagem;
   if (!inteiro(malas, 0, 9)) throw new Recusa('Malas inválidas');
-  const milhas = pontos ? d.milhas : null, taxa = pontos ? d.taxa : null, preco = pontos ? null : d.preco;
+  // consolidadora: o preço é de todos os passageiros; a volta pode estar incluída no valor de uma ida (inclusa_em), sem preço próprio
+  const inclusa = d.site === 'Consolidadora' && d.inclusaEm != null ? d.inclusaEm : null;
+  if (inclusa != null) {
+    const ida = Number.isInteger(inclusa) ? await db.prepare('SELECT trecho, site, inclusa_em FROM opcoes WHERE id = ? AND orcamento_id = ?').bind(inclusa, o.id).first() : null;
+    const rot = (await db.prepare('SELECT ordem, roteiro FROM trechos WHERE orcamento_id = ?').bind(o.id).all()).results;
+    const rotDe = (ti) => (rot.find((t) => t.ordem === ti) || {}).roteiro || 0;
+    if (!ida || ida.site !== 'Consolidadora' || ida.inclusa_em || ida.trecho >= d.trecho || rotDe(ida.trecho) !== rotDe(d.trecho)) throw new Recusa('Escolha uma ida da consolidadora deste roteiro');
+  }
+  const milhas = pontos ? d.milhas : null, taxa = pontos ? d.taxa : null, preco = pontos || inclusa != null ? null : d.preco;
   if (pontos && (!inteiro(milhas, 1, 10_000_000) || !(taxa == null || inteiro(taxa, 0, 100_000_00)))) throw new Recusa('Milhas ou taxa inválidas');
-  if (!pontos && !inteiro(preco, 1, 1_000_000_00)) throw new Recusa('Preço inválido');
+  if (!pontos && inclusa == null && !inteiro(preco, 1, 1_000_000_00)) throw new Recusa('Preço inválido');
   const voo = String(d.voo || '').trim().toUpperCase().slice(0, 20);
   const cia = String(d.cia || voo.split(' ')[0] || d.site).slice(0, 40);
   const link = String(d.link || '').trim().slice(0, 2000);
   const campos = [d.trecho, d.site, d.data, d.sai, chega, cia, voo, escalas, malas, milhas, taxa, preco, link];
+  extra.inclusa_em = inclusa;
   const colsExtra = Object.keys(extra), valsExtra = Object.values(extra);
 
   if (d.id) {
     const antes = await db.prepare('SELECT * FROM opcoes WHERE id = ? AND orcamento_id = ?').bind(d.id, o.id).first();
     if (!antes) throw new Recusa('Opção não encontrada', 404);
+    if ((d.site !== 'Consolidadora' || d.trecho !== antes.trecho || inclusa != null) && await temVolta(db, d.id)) throw new Recusa('Essa ida tem uma volta incluída no valor dela; mude a volta antes', 409);
     return {
       resultado: { id: d.id },
       comandos: [db.prepare(`UPDATE opcoes SET trecho = ?, site = ?, data = ?, sai = ?, chega = ?, cia = ?, voo = ?, escalas = ?, bagagem = ?,
@@ -100,6 +111,7 @@ acao('op.apagar', ['dono', 'pesquisa'], async ({ db, usuario }, { orcamento: oid
   if (!antes) throw new Recusa('Opção não encontrada', 404);
   const combos = (await db.prepare('SELECT escolha FROM combos WHERE orcamento_id = ?').bind(o.id).all()).results;
   if (combos.some((c) => JSON.parse(c.escolha).includes(id))) throw new Recusa('Essa opção está numa combinação da proposta; troque lá antes', 409);
+  if (await temVolta(db, id)) throw new Recusa('Essa ida tem uma volta incluída no valor dela; apague ou mude a volta antes', 409);
   return {
     resultado: { id },
     comandos: [db.prepare('DELETE FROM opcoes WHERE id = ?').bind(id)],
@@ -119,6 +131,7 @@ acao('op.mover', ['dono', 'pesquisa'], async ({ db, usuario }, { orcamento: oid,
   // a combinação aponta pro voo pela posição do trecho: mover deixaria a combinação errada
   const combos = (await db.prepare('SELECT escolha FROM combos WHERE orcamento_id = ?').bind(o.id).all()).results;
   if (combos.some((c) => JSON.parse(c.escolha).includes(id))) throw new Recusa('Essa opção está numa combinação da proposta; troque lá antes', 409);
+  if (antes.inclusa_em || await temVolta(db, id)) throw new Recusa('Essa opção é a ida e volta da consolidadora; mude o valor da volta antes', 409);
   return {
     resultado: { id },
     comandos: [db.prepare('UPDATE opcoes SET trecho = ? WHERE id = ?').bind(trecho, id)],

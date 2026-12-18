@@ -38,7 +38,7 @@ export async function clientes(env) {
     todos(db, `SELECT e.orcamento_id, e.trecho, e.localizador, e.cancelada, e.devolvido, c.programa_id FROM emissoes e LEFT JOIN contas c ON c.id = e.conta_id
                WHERE e.orcamento_id IN ${fechadas} ORDER BY e.orcamento_id, e.trecho`),
     // as opções escolhidas nas combinações aceitas (a escolha é uma lista JSON de ids)
-    todos(db, `SELECT id, trecho, site, data, milhas, taxa, preco FROM opcoes
+    todos(db, `SELECT id, trecho, site, data, milhas, taxa, preco, inclusa_em FROM opcoes
                WHERE id IN (SELECT j.value FROM combos c, json_each(c.escolha) j WHERE c.id IN ${aceitas})`),
   ]);
   const viagens = orcs.map((o) => {

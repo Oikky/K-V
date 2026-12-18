@@ -121,7 +121,10 @@
   const valorMilhaPadrao = (prog) => valoresMilha[prog] || 0;
   // custo pra K&V, em centavos, por pessoa: milhas × valor da milha + taxa, ou o preço em dinheiro
   const custoPessoa = (op) => site(op.site).forma === 'pontos' ? Math.round(op.milhas * valorMilhaPadrao(site(op.site).programa) / 1e4) + (op.taxa || 0) : op.preco;
-  const custo = (op, o) => custoPessoa(op) * pagantes(o);
+  // consolidadora: o preço já é de todos os passageiros, e a volta incluída na ida (inclusa_em) não custa nada sozinha
+  const doGrupo = (op) => op.site === 'Consolidadora';
+  const custo = (op, o) => (op.inclusa_em ? 0 : doGrupo(op) ? op.preco : custoPessoa(op) * pagantes(o));
+  const precoTxt = (op) => (op.inclusa_em ? 'incluída na ida' : `${fmt.brl(op.preco)}${doGrupo(op) ? ' (todos)' : ''}`);
 
   // ---------- trilha: as quatro telas do atendimento, em ordem ----------
   const PASSOS = [
@@ -147,5 +150,5 @@
 
   window.KVOrc = { aeroportos: AEROPORTOS, aeroporto, cidadeCurta, etapas: ETAPAS, etapa, idade, parado, dataCurta, rota, destino, esc, roteiros, letra, cidades, diasTexto,
     sites: SITES, site, internacional: (o) => o.trechos.some((t) => aeroporto(t.de).int || aeroporto(t.para).int), janelaDias, diaCurto, pagantes, total, fmtPax, fmt, taxaTxt, lerReais, isoDia,
-    usarProgramas, valorMilhaPadrao, custoPessoa, custo, trilha, passos, telaDa };
+    usarProgramas, valorMilhaPadrao, custoPessoa, custo, doGrupo, precoTxt, trilha, passos, telaDa };
 })();

@@ -7,7 +7,8 @@
   const O = KVOrc, { fmt } = KVOrc;
   const opsDo = (o, ti) => o.opcoes.filter((x) => x.trecho === ti);
   const op = (o, id) => o.opcoes.find((x) => x.id === id);
-  const barata = (l) => [...l].sort((a, b) => O.custoPessoa(a) - O.custoPessoa(b))[0] || null;
+  // a volta incluída na ida da consolidadora não conta como a mais barata (ela só vai junto com a ida; parear põe)
+  const barata = (l, o) => l.filter((x) => !x.inclusa_em).sort((a, b) => O.custo(a, o) - O.custo(b, o))[0] || null;
   const progDe = (x) => O.site(x.site).programa;
   const VEZES_PADRAO = 10;
 
@@ -38,7 +39,8 @@
     const lista = [];
     FILTROS_SUGESTAO.forEach((f) => {
       if (lista.length >= quantas) return;
-      const escolha = o.trechos.map((t, ti) => { if (rotDoTrecho(o, ti) !== r) return null; const b = barata(opsDo(o, ti).filter(f.passa)); return b ? b.id : 0; });
+      const escolha = o.trechos.map((t, ti) => { if (rotDoTrecho(o, ti) !== r) return null; const b = barata(opsDo(o, ti).filter(f.passa), o); return b ? b.id : 0; });
+      parear(o, escolha);
       if (escolha.some((e) => e === 0)) return;
       if (lista.some((c) => c.escolha.join() === escolha.join())) return;
       lista.push(novaCombo({ nome: f.nome, escolha }));
@@ -46,6 +48,27 @@
     return lista;
   }
   const opsDaCombo = (o, c) => c.escolha.map((id) => op(o, id)).filter(Boolean);
+  // consolidadora: a ida e a volta incluída nela andam juntas. Muda a escolha no lugar; quem manda é o trecho ti (o que acabou de mudar).
+  // Ida com volta incluída puxa a volta dela; volta incluída puxa a ida; o que ficou órfão volta pra mais barata do trecho.
+  function parear(o, escolha, ti) {
+    const voltasDe = (id) => o.opcoes.filter((v) => v.inclusa_em === id);
+    const ordem = ti == null ? escolha.map((_, k) => k) : [ti, ...escolha.map((_, k) => k).filter((k) => k !== ti)];
+    const fixo = new Set();
+    ordem.forEach((k) => {
+      const x = op(o, escolha[k]);
+      if (!x || fixo.has(k)) return;
+      fixo.add(k);
+      if (x.inclusa_em) { const ida = op(o, x.inclusa_em); if (ida && !fixo.has(ida.trecho)) { escolha[ida.trecho] = ida.id; fixo.add(ida.trecho); } return; }
+      voltasDe(x.id).forEach((v) => { if (fixo.has(v.trecho)) return; const atual = op(o, escolha[v.trecho]); if (!atual || atual.inclusa_em !== x.id) escolha[v.trecho] = v.id; fixo.add(v.trecho); });
+    });
+    // o que não combina mais (volta incluída sem a ida, ida sem a volta dela) troca pela mais barata solta do trecho
+    escolha.forEach((id, k) => {
+      const x = op(o, id); if (!x) return;
+      const ok = x.inclusa_em ? escolha.includes(x.inclusa_em) : voltasDe(x.id).every((v) => escolha[v.trecho] == null || op(o, escolha[v.trecho]).inclusa_em === x.id);
+      if (!ok) { const b = barata(opsDo(o, k).filter((y) => !voltasDe(y.id).length), o); if (b) escolha[k] = b.id; }
+    });
+    return escolha;
+  }
   const valorMilha = (c, prog) => (c.milha[prog] != null ? c.milha[prog] : O.valorMilhaPadrao(prog));
   // milhas por programa (todos os pagantes), com o valor em centavos pelo valor da milha da combinação
   function porPrograma(o, c) {
@@ -54,7 +77,7 @@
     return [...m.values()].map((g) => ({ ...g, valor: valorMilha(c, g.programa), padrao: O.valorMilhaPadrao(g.programa), reais: Math.round(g.milhas * valorMilha(c, g.programa) / 1e4) }));
   }
   const taxas = (o, c) => opsDaCombo(o, c).reduce((s, x) => s + (x.taxa || 0) * O.pagantes(o), 0);
-  const dinheiro = (o, c) => opsDaCombo(o, c).reduce((s, x) => s + (x.preco || 0) * O.pagantes(o), 0);
+  const dinheiro = (o, c) => opsDaCombo(o, c).reduce((s, x) => s + (O.site(x.site).forma === 'dinheiro' ? O.custo(x, o) : 0), 0);
   const milhasCombo = (o, c) => porPrograma(o, c).reduce((s, g) => s + g.milhas, 0);
   const precoCalc = (o, c) => porPrograma(o, c).reduce((s, g) => s + g.reais, 0) + taxas(o, c) + dinheiro(o, c);
   // preço final à vista: o digitado, se houver, ou o calculado
@@ -67,7 +90,7 @@
     return sky ? { valor: sky * O.pagantes(o) } : tetoDe(o, O.roteiros(o)[r]);
   }
   const tetoDe = (o, idx) => {
-    const porTrecho = idx.map((ti) => barata(opsDo(o, ti).filter((x) => O.site(x.site).teto)));
+    const porTrecho = idx.map((ti) => barata(opsDo(o, ti).filter((x) => O.site(x.site).teto), o));
     if (porTrecho.some((x) => !x)) return { valor: null };
     return { valor: porTrecho.reduce((s, x) => s + O.custo(x, o), 0) };
   };
@@ -137,7 +160,7 @@
   }
 
   window.KVProp = {
-    usarProgramas, progNome, progDe, opsDo, op, sugerir, rotDoTrecho, rotDaCombo, ordemRot, equivalentes, tetoCombo, trechosVoo, novaCombo, opsDaCombo, valorMilha, porPrograma, taxas, dinheiro, milhasCombo, precoCalc, venda,
+    usarProgramas, progNome, progDe, opsDo, op, sugerir, parear, rotDoTrecho, rotDaCombo, ordemRot, equivalentes, tetoCombo, trechosVoo, novaCombo, opsDaCombo, valorMilha, porPrograma, taxas, dinheiro, milhasCombo, precoCalc, venda,
     teto, aceita, mensagem, texto: (o) => o.mensagem || mensagem(o), nomeTrecho, diaSem, formas: FORMAS, valorFinal, situacao, vezesPadrao: VEZES_PADRAO,
   };
 })();

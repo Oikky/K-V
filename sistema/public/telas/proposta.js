@@ -13,7 +13,7 @@ KVTelas['proposta'] = function () {
   const numCampo = (c) => c == null ? '' : (c / 100).toLocaleString('pt-BR', { maximumFractionDigits: 2 });
   const hora = (x) => `${x.sai} → ${x.chega.replace(/ \+\d$/, '')}${/\+\d$/.test(x.chega) ? `<sup>${x.chega.slice(-2)}</sup>` : ''}`;
   const detalhe = (x) => [x.escalas ? `${x.escalas} escala${x.escalas > 1 ? 's' : ''}` : 'direto', x.bagagem && 'mala'].filter(Boolean).join(' · ');
-  const valorOp = (x) => O.site(x.site).forma === 'dinheiro' ? fmt.brl(x.preco) : `${fmt.pts(x.milhas)} pts + ${O.taxaTxt(x.taxa)}`;
+  const valorOp = (x) => O.site(x.site).forma === 'dinheiro' ? O.precoTxt(x) : `${fmt.pts(x.milhas)} pts + ${O.taxaTxt(x.taxa)}`;
   const teto = () => P.teto(o);
   const venda = (c) => P.venda(o, c);
   // cada combinação tem uma chave na tela (a nova ainda não tem id no banco)
@@ -67,15 +67,17 @@ KVTelas['proposta'] = function () {
   const trocaAberta = () => KVShell.param('tr');
   // dia curto, sem o ano: "qua 10/03"
   const diaM = (d) => `${P.diaSem(d)} ${d.slice(8)}/${d.slice(5, 7)}`;
+  // põe o voo y no trecho dele (tira os mesmos trechos dos outros roteiros) e acerta a ida e volta da consolidadora
+  const trocar = (escolha, y) => { const e = [...escolha]; P.equivalentes(o, y.trecho).forEach((k) => { e[k] = null; }); e[y.trecho] = y.id; return P.parear(o, e, y.trecho); };
   function trechoCel(c, x, mist) {
     if (!x) return '<div class="trv vazio-cel"></div>';
-    const k = `${c._k}:${x.trecho}`, on = trocaAberta() === k, base = O.custo(x, o);
+    const k = `${c._k}:${x.trecho}`, on = trocaAberta() === k, base = P.precoCalc(o, c);
     const tit = `<small>${diaM(x.data)} · <span class="sitio" data-s="${esc(x.site)}">${esc(x.site)}</span>${mist || O.roteiros(o).length > 1 ? ` · ${esc(o.trechos[x.trecho].de)} → ${esc(o.trechos[x.trecho].para)}` : ''}</small><b>${hora(x)}</b><small>${detalhe(x)} · ${valorOp(x)}</small>`;
     if (!editavel()) return `<div class="trv"><div class="tr-l">${tit}</div></div>`;
     const eqs = P.equivalentes(o, x.trecho);
-    const outras = eqs.flatMap((t) => P.opsDo(o, t)).filter((y) => y.id !== x.id).sort((a, b) => O.custoPessoa(a) - O.custoPessoa(b));
+    const outras = eqs.flatMap((t) => P.opsDo(o, t)).filter((y) => y.id !== x.id).sort((a, b) => O.custo(a, o) - O.custo(b, o));
     return `<div class="trv ${on ? 'aberto' : ''}" data-tr="${k}"><button class="tr-l" data-troca="${k}" aria-expanded="${on}" aria-label="Trocar a ${esc(P.nomeTrecho(o, x.trecho, mist).toLowerCase())} de ${esc(c.nome)}">${tit}<span class="troca"><i data-lucide="arrow-left-right"></i></span></button>
-      <div class="alts-w" ${on ? '' : 'inert'}><div><div class="alts"><span class="mini">${outras.length ? 'Trocar por' : 'Não tem outra opção neste trecho'}</span>${outras.map((y, i) => { const d = O.custo(y, o) - base;
+      <div class="alts-w" ${on ? '' : 'inert'}><div><div class="alts"><span class="mini">${outras.length ? 'Trocar por' : 'Não tem outra opção neste trecho'}</span>${outras.map((y, i) => { const d = P.precoCalc(o, { ...c, escolha: trocar(c.escolha, y) }) - base;
         return `<button class="alt" style="--i:${Math.min(i, 8)}" data-escolher="${c._k}:${y.id}"><b>${diaM(y.data)} · ${hora(y)}</b><span class="dif ${d < 0 ? 'menos' : ''}">${d < 0 ? '−' : '+'} ${fmt.brl(Math.abs(d))}</span>
           <small>${eqs.length > 1 ? `Roteiro ${O.letra(P.rotDoTrecho(o, y.trecho))} · ` : ''}<span class="sitio" data-s="${esc(y.site)}">${esc(y.site)}</span> · ${detalhe(y)} · ${valorOp(y)}</small></button>`; }).join('')}</div></div></div></div>`;
   }
@@ -231,7 +233,7 @@ KVTelas['proposta'] = function () {
         else if (trocaAberta()) { const p = new URLSearchParams(location.search); p.set('tr', k); history.replaceState(history.state, '', '?' + p); syncTroca(); }
         else { KVShell.irPara({ tr: k }); syncTroca(); } }
       else if (b.dataset.escolher) { const [ck, oid] = b.dataset.escolher.split(':'), c = comboK(ck), x = P.op(o, +oid);
-        P.equivalentes(o, x.trecho).forEach((k) => { c.escolha[k] = null; }); c.escolha[x.trecho] = x.id;
+        c.escolha = trocar(c.escolha, x);
         // a numeração segue a ordem da mensagem (A, B..., misturadas)
         o.combos.sort((a, b2) => P.ordemRot(o, a) - P.ordemRot(o, b2));
         marcarSujo(); KVShell.desfazer({ tr: 1 }, () => {}); render(); }
