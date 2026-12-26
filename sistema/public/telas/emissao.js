@@ -16,8 +16,8 @@ KVTelas['emissao'] = function () {
   const emPontos = (ti) => O.site(opDo(ti).site).forma === 'pontos';
   const emissao = (ti) => o.emissoes.find((e) => e.trecho === ti);
   const escolha = (ti) => (escolhas[ti] = escolhas[ti] || { contaId: null, localizador: '', obs: '', sugerida: false, cartao: undefined, pago: null });
-  // o que vai pro cartão da K&V: a taxa (em pontos) ou a passagem inteira (em dinheiro), pra todos os pagantes
-  const valorCartao = (ti) => { const x = opDo(ti), pag = O.pagantes(o); return emPontos(ti) ? (x.taxa || 0) * pag : O.custo(x, o); };
+  // o que vai pro cartão da K&V: a taxa e a parte em dinheiro (em pontos) ou a passagem inteira (em dinheiro), pra todos os pagantes
+  const valorCartao = (ti) => { const x = opDo(ti), pag = O.pagantes(o); return emPontos(ti) ? ((x.dinheiro || 0) + (x.taxa || 0)) * pag : O.custo(x, o); };
   const reais = (c) => (c ? (c / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '');
   const nomeCartao = (id) => { const c = KV.cartao(id); return c ? `${c.nome}${c.final ? ` · ${c.final}` : ''}` : 'outro cartão'; };
   const contaDe = (cid) => contas.find((c) => c.id === cid);
@@ -34,12 +34,14 @@ KVTelas['emissao'] = function () {
       const novos = pax.filter((p) => !ja.has(p.id) && p.id !== c.titular_id);
       const sobra = c.saldo - reservado - precisa;
       return { conta: c, precisa, sobra, novos, vagas: b, estoura: b ? novos.length > b.livres : false, falta: sobra < 0, vencendo: c.vencendo.pontos ? c.vencendo : null };
-    }).sort((a, b) => (a.falta - b.falta) || (a.estoura - b.estoura) || (a.novos.length - b.novos.length)
+    }).sort((a, b) => (!!a.conta.marca - !!b.conta.marca) || (a.falta - b.falta) || (a.estoura - b.estoura) || (a.novos.length - b.novos.length)
       || ((b.vencendo ? 1 : 0) - (a.vencendo ? 1 : 0)) || (a.sobra - b.sobra));
   }
-  // sugestão: a primeira da lista ordenada (tem saldo, não estoura vaga, menos CPFs novos, pontos vencendo primeiro)
+  // sugestão: a primeira da lista ordenada (tem saldo, não estoura vaga, menos CPFs novos, pontos vencendo primeiro).
+  // Conta marcada com problema (senha, suspensa...) nunca é sugerida: fica no fim da lista e só entra escolhida na mão, com aviso
+  const sugestao = (lista) => lista.find((i) => !i.conta.marca);
   function sugerirContas() {
-    P.trechosVoo(o).forEach((ti) => { if (emPontos(ti) && !emissao(ti) && !escolha(ti).contaId) { const s = contasPara(ti)[0]; if (s) { escolha(ti).contaId = s.conta.id; escolha(ti).sugerida = true; } } });
+    P.trechosVoo(o).forEach((ti) => { if (emPontos(ti) && !emissao(ti) && !escolha(ti).contaId) { const s = sugestao(contasPara(ti)); if (s) { escolha(ti).contaId = s.conta.id; escolha(ti).sugerida = true; } } });
   }
 
   // ---------- topo ----------
@@ -61,6 +63,7 @@ KVTelas['emissao'] = function () {
   // ---------- um cartão por voo ----------
   function chipsConta(info) {
     const l = [];
+    if (info.conta.marca) { const m = KV.marcas[info.conta.marca]; l.push(`<span class="etiqueta ${m.cor}"><i data-lucide="triangle-alert"></i>${m.nome}</span>`); }
     if (info.falta) l.push(`<span class="etiqueta danger">faltam ${fmt.pts(-info.sobra)} pts</span>`);
     if (info.vagas) {
       if (!info.novos.length) l.push('<span class="etiqueta ok"><i data-lucide="check"></i>todos já são beneficiários</span>');
@@ -74,7 +77,7 @@ KVTelas['emissao'] = function () {
     const x = opDo(ti), t = o.trechos[ti], e = emissao(ti), es = escolha(ti), pts = emPontos(ti), pag = O.pagantes(o);
     const cab = `<div class="cab"><span class="pq">${P.nomeTrecho(o, ti)} · ${P.diaSem(x.data)} ${O.dataCurta(x.data)} · ${t.de} → ${t.para} · <span class="sitio" data-s="${esc(x.site)}">${esc(x.site)}</span></span>
       <span class="hora">${hora(x)}</span><span class="pq">${[x.voo, x.escalas ? `${x.escalas} escala${x.escalas > 1 ? 's' : ''}` : 'direto', x.bagagem && 'com mala'].filter(Boolean).map(esc).join(' · ')}</span></div>`;
-    const gasto = pts ? `<div class="gasto"><b>${fmt.pts(x.milhas * pag)} pts</b><span>+ ${x.taxa == null ? 'taxa a ver' : `${fmt.brl(x.taxa * pag)} de taxa`} · ${pag} ${pag > 1 ? 'pagantes' : 'pagante'}</span></div>`
+    const gasto = pts ? `<div class="gasto"><b>${fmt.pts(x.milhas * pag)} pts</b><span>${x.dinheiro ? `+ ${fmt.brl(x.dinheiro * pag)} em dinheiro ` : ''}+ ${x.taxa == null ? 'taxa a ver' : `${fmt.brl(x.taxa * pag)} de taxa`} · ${pag} ${pag > 1 ? 'pagantes' : 'pagante'}</span></div>`
       : x.inclusa_em ? '<div class="gasto"><b>Incluída na ida</b><span>a consolidadora cobrou a ida e volta juntas</span></div>'
       : `<div class="gasto"><b>${fmt.brl(O.custo(x, o))}</b><span>em dinheiro · ${pag} ${pag > 1 ? 'pagantes' : 'pagante'}</span></div>`;
     if (e) {
@@ -96,7 +99,7 @@ KVTelas['emissao'] = function () {
           <span class="saldo">${fmt.pts(info.conta.saldo)} → sobram ${fmt.pts(Math.max(0, info.sobra))} pts</span><i data-lucide="chevron-right" class="ir"></i></button><div class="chips">${chipsConta(info)}</div>`
         : `<button class="conta-bt" data-conta="${ti}"><span class="rot">Sai da conta</span><b>${contasPara(ti).length ? 'Escolher a conta' : `Nenhuma conta ${esc(P.progNome(O.site(x.site).programa))} cadastrada`}</b><i data-lucide="chevron-right" class="ir"></i></button>`;
     }
-    const pagoCom = KV.cartoes().length ? `<div class="pago-com"><div class="campo"><label for="cartao-${ti}">${pts ? 'Taxa paga com' : 'Passagem paga com'}</label><select id="cartao-${ti}" data-cartao="${ti}" data-combo="nao">${KV.opcoesCartao(es.cartao)}</select></div>
+    const pagoCom = KV.cartoes().length ? `<div class="pago-com"><div class="campo"><label for="cartao-${ti}">${pts ? (opDo(ti).dinheiro ? 'Taxa e dinheiro pagos com' : 'Taxa paga com') : 'Passagem paga com'}</label><select id="cartao-${ti}" data-cartao="${ti}" data-combo="nao">${KV.opcoesCartao(es.cartao)}</select></div>
       <div class="campo"><label for="pago-${ti}">Valor no cartão</label><div class="caixa"><span>R$</span><input id="pago-${ti}" data-pago="${ti}" inputmode="decimal" autocomplete="off" value="${reais(es.pago ?? valorCartao(ti))}"></div></div></div>` : '';
     return `<article class="cartao-ref voo">${cab}${gasto}${conta}${pagoCom}
       <div class="campo"><label for="obs-${ti}">Observação (opcional)</label><input id="obs-${ti}" data-obs="${ti}" maxlength="2000" autocomplete="off" placeholder="ex.: assento marcado, pago com o cartão X" value="${esc(es.obs)}"></div>
@@ -153,7 +156,7 @@ KVTelas['emissao'] = function () {
   dlg.addEventListener('cancel', (e) => { e.preventDefault(); fechar(); });
   dlg.addEventListener('click', (e) => { if (e.target === dlg) fechar(); });
   function listaContas(ti) {
-    const todas = contasPara(ti), sug = todas[0];
+    const todas = contasPara(ti), sug = sugestao(todas);
     const l = todas.filter((i) => !buscaConta || tira(i.conta.titular).includes(tira(buscaConta)));
     if (!todas.length) return '<div class="faint" style="padding:12px 2px">Nenhuma conta desse programa cadastrada ainda.</div>';
     return l.length ? l.map((i) => `<button class="item-c" data-escolher="${i.conta.id}" aria-pressed="${escolha(ti).contaId === i.conta.id}">
@@ -214,7 +217,8 @@ KVTelas['emissao'] = function () {
     const ti = +KVShell.param('t'), x = opDo(ti);
     dlg.innerHTML = `<header><div style="flex:1"><h2>De qual conta sai?</h2><div class="sub">${esc(P.progNome(O.site(x.site).programa))} · precisa de ${fmt.pts(x.milhas * O.pagantes(o))} pts · ${o.passageirosLista.length} de ${O.total(o)} passageiros cadastrados</div></div><button class="btn icone" data-x aria-label="Fechar"><i data-lucide="x"></i></button></header>
       <div class="corpo"><div class="busca-wrap busca-c"><i data-lucide="search"></i><input class="busca" style="width:100%" type="search" placeholder="Titular" aria-label="Buscar titular" value="${esc(buscaConta)}"></div><div class="lista-c" data-lista>${listaContas(ti)}</div></div>`;
-    const ligar = () => dlg.querySelectorAll('[data-escolher]').forEach((b) => b.onclick = () => { escolha(ti).contaId = +b.dataset.escolher; escolha(ti).sugerida = false; fechar(); render(); });
+    const ligar = () => dlg.querySelectorAll('[data-escolher]').forEach((b) => b.onclick = () => { escolha(ti).contaId = +b.dataset.escolher; escolha(ti).sugerida = false; fechar(); render();
+      const { marca } = contaDe(+b.dataset.escolher); if (marca) KVShell.aviso(`Atenção: essa conta está marcada como “${KV.marcas[marca].nome}”`, { erro: true }); });
     dlg.querySelector('.busca').oninput = (e) => { buscaConta = e.target.value; dlg.querySelector('[data-lista]').innerHTML = listaContas(ti); KVShell.icones(); ligar(); };
     ligar();
     dlg.querySelectorAll('[data-x]').forEach((b) => b.onclick = fechar);

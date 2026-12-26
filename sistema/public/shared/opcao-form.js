@@ -10,6 +10,7 @@
   // só sugestões; dá pra escrever qualquer nome
   const CONSOLIDADORAS = ['Rextur Advance', 'Flytour', 'Confiança', 'Esferatur'];
   const CIAS = ['Latam', 'GOL', 'Azul', 'TAP', 'KLM', 'Air France', 'Iberia', 'American', 'Delta', 'United', 'Copa', 'Avianca'];
+  const COM_DINHEIRO = ['TudoAzul', 'Interline']; // sites que vendem pontos + dinheiro (igual a src/misturas.js)
   const eDinheiro = (s) => O.site(s).forma === 'dinheiro';
   const campo = (id, rotulo, html, cls = '') => `<div class="campo ${cls}"><label for="${id}">${rotulo}</label>${html}</div>`;
   const entrada = (f, attrs, valor) => `<input id="f-${f}" data-f="${f}" ${attrs} value="${esc(valor ?? '')}">`;
@@ -75,6 +76,7 @@
     if (junto(r, par)) return htmlPar(r, o, par, ti);
     const dia = r.data || diaPadrao || t.data, depois = +(r.depois || 0);
     const escalas = r.escalasOnde || [];
+    if (COM_DINHEIRO.includes(s)) queueMicrotask(atualizarCmps); // quem chamou põe o HTML na tela agora; o resultado entra em seguida
     return `<h3 class="form-grupo">Voo</h3>
       <div class="duas">${campo('f-site', 'Site', siteSel(s))}
         ${campo('f-data', 'Dia', entrada('data', 'type="date"', dia))}</div>
@@ -94,6 +96,8 @@
       ${s === 'Consolidadora' && idas.length ? campo('f-inclusa', 'O valor desta volta', `<select id="f-inclusa" data-f="inclusaEm" data-combo="nao"><option value="">Tem valor próprio</option>${idas.map((x) => `<option value="${x.id}" ${String(r.inclusaEm || '') === String(x.id) ? 'selected' : ''}>Já está no valor da ida: ${esc(idaTxt(x))}</option>`).join('')}</select>`) : ''}
       ${din && s === 'Consolidadora' && r.inclusaEm && idas.some((x) => String(x.id) === String(r.inclusaEm)) ? '<p class="ajuda">A volta vai junto com essa ida na proposta, sem valor separado.</p>'
         : din ? campo('f-preco', s === 'Consolidadora' ? 'Valor total, com taxas' : 'Preço em dinheiro', entrada('preco', 'inputmode="decimal" placeholder="R$"', r.preco))
+        : COM_DINHEIRO.includes(s) ? `<div class="cmp" data-pag="${o ? O.pagantes(o) : 1}">${cmpHtml(r)}</div>
+        ${campo('f-mmala', 'Milhas com mala despachada', entrada('milhasMala', 'inputmode="numeric" placeholder="Se o site cobra a mala à parte"', r.milhasMala))}`
         : `<div class="duas">${campo('f-milhas', 'Milhas', entrada('milhas', 'inputmode="numeric" placeholder="45.000"', r.milhas))}${campo('f-taxa', 'Taxa <span class="opc">pode pôr depois</span>', entrada('taxa', 'inputmode="decimal" placeholder="R$"', r.taxa))}</div>
         ${campo('f-mmala', 'Milhas com mala despachada', entrada('milhasMala', 'inputmode="numeric" placeholder="Se o site cobra a mala à parte"', r.milhasMala))}`}
       ${anotacoes(r)}`;
@@ -133,12 +137,14 @@
     // volta da consolidadora com o valor já na ida: sem preço próprio
     const inclusa = v.site === 'Consolidadora' && v.inclusaEm ? +v.inclusaEm : null;
     if (din && !inclusa && !preco) erros.push('preco'); if (!din && !milhas) erros.push('milhas');
+    const mix = COM_DINHEIRO.includes(v.site) ? lerMix(v) : null;
+    if (mix) mix.linhas.forEach((l) => { if (!l.vazia && !l.p) erros.push(`mix${l.k}.p`); else if (!l.vazia && !l.r) erros.push(`mix${l.k}.r`); else if (l.demais) erros.push(`mix${l.k}.p`); });
     if (erros.length) return { erros };
     const voo = String(v.voo || '').trim().toUpperCase();
     const escalasOnde = (v.escalasOnde || []).map(([l, tm]) => [lugarEscala(l), tempo(tm)]).filter(([l]) => l);
     return { erros, dados: { site: v.site, data: v.data, sai, chega, voo, cia: String(v.cia || '').trim() || voo.split(' ')[0] || v.site,
       escalas: escalasOnde.length, escalasOnde, bagagem: +v.bagagem || 0,
-      milhas: din ? null : Math.round(milhas), taxa: din ? null : taxa, preco: din && !inclusa ? preco : null, inclusaEm: inclusa, link: String(v.link || '').trim(),
+      milhas: din ? null : Math.round(milhas), taxa: din ? null : taxa, preco: din && !inclusa ? preco : null, inclusaEm: inclusa, ...misturasDe(mix), link: String(v.link || '').trim(),
       // aeroporto igual ao do trecho não precisa ficar guardado na opção
       de: de && de !== lugarEscala(t.de) ? de : null, para: para && para !== lugarEscala(t.para) ? para : null,
       cabine: v.cabine && v.cabine !== CABINES[0] ? v.cabine : null,
@@ -164,16 +170,16 @@
 
   // uma opção já gravada → valores do formulário (pra editar ou duplicar)
   const reais = (c) => c == null ? '' : (c / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  const deOpcao = (op) => ({ site: op.site, data: op.data, cia: op.cia === op.site ? '' : op.cia, voo: op.voo, de: op.de || '', para: op.para || '', sai: op.sai,
+  const deOpcao = (op) => ({ ...mixDeOpcao(op), site: op.site, data: op.data, cia: op.cia === op.site ? '' : op.cia, voo: op.voo, de: op.de || '', para: op.para || '', sai: op.sai,
     chega: op.chega.replace(/ \+\d$/, ''), depois: (/ \+(\d)$/.exec(op.chega) || [])[1] || 0, duracao: op.duracao || '',
     escalasOnde: op.escalasOnde || Array.from({ length: op.escalas }, () => ['', '']), bagagem: op.bagagem, malaMao: op.mala_mao == null ? '' : String(op.mala_mao),
-    cabine: op.cabine || '', milhas: op.milhas ? O.fmt.pts(op.milhas) : '', taxa: reais(op.taxa), preco: reais(op.preco), milhasMala: op.milhas_mala ? O.fmt.pts(op.milhas_mala) : '',
+    cabine: op.cabine || '', milhas: op.milhas ? O.fmt.pts(op.misturas ? op.misturas[0][0] : op.milhas) : '', taxa: reais(op.taxa), preco: reais(op.preco), milhasMala: op.milhas_mala ? O.fmt.pts(op.milhas_mala) : '',
     destaque: op.destaque || '', obs: op.obs || '', link: op.link, consolidadora: op.consolidadora || '', inclusaEm: op.inclusa_em ? String(op.inclusa_em) : '' });
 
   // milhas: só número, com o ponto do milhar aparecendo enquanto escreve
   document.addEventListener('input', (e) => {
     const el = e.target;
-    if (!el.matches || !el.matches('[data-f="milhas"], [data-f="milhasMala"]')) return;
+    if (!el.matches || !el.matches('[data-f="milhas"], [data-f="milhasMala"], [data-f^="mix"][data-f$=".p"]')) return;
     const d = el.value.replace(/\D/g, '').replace(/^0+/, '').slice(0, 8);
     const f = d ? (+d).toLocaleString('pt-BR') : '';
     if (f === el.value) return;
@@ -184,5 +190,101 @@
     el.setSelectionRange(pos, pos);
   });
 
-  window.KVOpcao = { html, ler, montar, montarPar, parDe, junto, poeEsc, tiraEsc, deOpcao, idasPara, DESTAQUES, eDinheiro };
+  // ---------- TudoAzul e Interline: lista de pontos + dinheiro (escolhida pelo usuário em 2026-12-25) ----------
+  // Campos: milhas (só pontos), mix0.p / mix0.r (pontos / dinheiro de cada mistura), mixN (quantas linhas) e mixSel ('' = o que compensa; '0' = só pontos; '1'… = a mistura).
+  // A lista cuida dos próprios botões aqui e avisa a tela com um 'input', então serve igual na tela de pesquisa e na barra.
+  function lerMix(v) {
+    const cheio = lerNum(v.milhas), linhas = Array.from({ length: Math.max(1, Math.min(5, +v.mixN || 1)) }, (_, k) => {
+      const tp = String(v[`mix${k}.p`] || '').trim(), tr = String(v[`mix${k}.r`] || '').trim(), p = lerNum(tp), r = O.lerReais(tr);
+      return { k, tp, tr, p, r, vazia: !tp && !tr, demais: !!(cheio && p && p >= cheio), ok: !!(cheio && p && r && p < cheio) }; });
+    const boas = linhas.filter((l) => l.ok), sel = v.mixSel === '' || v.mixSel == null ? null : +v.mixSel;
+    // escolha = posição na lista que vai pro servidor (linha vazia não conta)
+    const pos = sel === 0 ? 0 : sel == null ? null : boas.findIndex((l) => l.k === sel - 1) + 1 || null;
+    return { cheio, linhas, boas, escolha: pos, lista: cheio && boas.length ? [[Math.round(cheio), 0], ...boas.map((l) => [Math.round(l.p), l.r])] : null };
+  }
+  const misturasDe = (mix) => ({ misturas: mix ? mix.lista : null, escolha: mix && mix.lista ? mix.escolha : null });
+  function mixDeOpcao(op) {
+    if (!op.misturas) return {};
+    const v = { mixN: String(op.misturas.length - 1), mixSel: String(Math.max(0, op.misturas.findIndex(([p, r]) => p === op.milhas && r === (op.dinheiro || 0)))) };
+    op.misturas.slice(1).forEach(([p, r], k) => { v[`mix${k}.p`] = O.fmt.pts(p); v[`mix${k}.r`] = reais(r); });
+    return v;
+  }
+  const assinaMix = (f) => (COM_DINHEIRO.includes(f.site) ? [lerMix(f).linhas.filter((l) => !l.vazia).map((l) => [l.tp, l.tr]), f.mixSel || ''] : []);
+
+  function cmpHtml(r) {
+    const { linhas } = lerMix(r), comValor = !!O.valorMilhaPadrao('azul');
+    const rad = (i, rot) => `<button type="button" class="cmp-rad" role="radio" aria-checked="false" data-cmp-sel="${i}" aria-label="${rot}"><span></span></button>`;
+    const ent = (f, id, v, ph, rot, modo) => `<input id="${id}" data-f="${f}" inputmode="${modo}" autocomplete="off" placeholder="${ph}" aria-label="${rot}" value="${esc(v)}">`;
+    return `<input type="hidden" data-f="mixN" value="${linhas.length}"><input type="hidden" data-f="mixSel" value="${esc(r.mixSel ?? '')}">
+      <div class="cmp-lista" role="radiogroup" aria-label="Qual jeito lançar"><div class="cmp-l cab"><span></span><span>Pontos</span><span>Dinheiro</span><span class="cmp-c">${comValor ? 'Sai por' : ''}</span><span></span></div>
+        <div class="cmp-l" data-cmp-l="0">${rad(0, 'Lançar só pontos')}${ent('milhas', 'f-milhas', r.milhas || '', '60.000', 'Pontos, sem dinheiro', 'numeric')}<span class="cmp-so">só pontos</span><span class="cmp-c" data-cmp-c></span><span></span></div>
+        ${linhas.map((l) => `<div class="cmp-l" data-cmp-l="${l.k + 1}">${rad(l.k + 1, `Lançar a mistura ${l.k + 1}`)}${ent(`mix${l.k}.p`, `f-mix${l.k}p`, l.tp, '32.000', `Pontos da mistura ${l.k + 1}`, 'numeric')}${ent(`mix${l.k}.r`, `f-mix${l.k}r`, l.tr, 'R$', `Dinheiro da mistura ${l.k + 1}`, 'decimal')}<span class="cmp-c" data-cmp-c></span>
+          ${linhas.length > 1 ? `<button type="button" class="cmp-x" data-cmp-tira="${l.k}" aria-label="Tirar a mistura ${l.k + 1}"><i data-lucide="x"></i></button>` : '<span></span>'}</div>`).join('')}</div>
+      ${linhas.length < 5 ? '<button type="button" class="cmp-mais" data-cmp-poe><i data-lucide="plus"></i>Outra mistura de pontos + dinheiro</button>' : ''}
+      <div class="cmp-resp" role="status"></div>
+      ${campo('f-taxa', 'Taxa <span class="opc">igual em todos, pode pôr depois</span>', entrada('taxa', 'inputmode="decimal" placeholder="R$"', r.taxa))}`;
+  }
+
+  // quem não recebe o valor da milha pergunta ao servidor só qual compensa; a resposta fica guardada pela lista
+  const respostas = new Map(); let perguntaTimer = null;
+  function melhorDe(lista) {
+    const vm = O.valorMilhaPadrao('azul');
+    if (vm) { const c = lista.map(([p, r]) => Math.round(p * vm / 1e4) + r); return { custos: c, melhor: c.reduce((b, x, i) => (x < c[b] ? i : b), 0) }; }
+    const k = lista.join('|');
+    if (respostas.has(k)) return { melhor: respostas.get(k) };
+    clearTimeout(perguntaTimer);
+    perguntaTimer = setTimeout(() => KVApi.comparar(lista).then((r) => r.melhor, () => 'erro').then((m) => {
+      respostas.set(k, m); atualizarCmps(); if (m === 'erro') respostas.delete(k); // na próxima mudança tenta de novo
+    }), 350);
+    return { esperando: true };
+  }
+  const nomeMix = ([p, r]) => (r ? `${O.fmt.pts(p)} pts + ${O.fmt.brl(r)}` : `só ${O.fmt.pts(p)} pts`);
+  function respostaCmp(mix, m, pag) {
+    if (mix.linhas.some((l) => l.demais)) return ['av', 'triangle-alert', 'Confira os pontos', 'Com dinheiro junto, tem que usar menos pontos que a opção só em pontos.'];
+    if (!mix.lista) return ['', 'scale', 'Preencha os dois jeitos pra comparar', 'Sem o segundo, lança só em pontos.'];
+    if (m.esperando) return ['', 'scale', 'Comparando…', ''];
+    if (m.melhor === 'erro') return ['', 'triangle-alert', 'Não deu pra comparar agora', 'Pode lançar assim mesmo: fica marcado o que compensa, ou o que você escolher.'];
+    const L = mix.lista, b = m.melhor, e = mix.escolha ?? b, c = m.custos;
+    if (e !== b && !(c && c[e] === c[b])) return ['av', 'triangle-alert', 'Você escolheu a mais cara', `${c ? `Sai ${O.fmt.brl(c[e] - c[b])} a mais por pessoa. ` : ''}A melhor é ${nomeMix(L[b])}.`];
+    const t = b ? 'Compensa pontos + dinheiro' : 'Compensa só pontos';
+    // a mistura se compara com só pontos; só pontos, com a mistura mais barata
+    if (c) { const dif = (b ? c[0] : Math.min(...c.slice(1))) - c[b];
+      return dif ? ['ok', 'circle-check', t, `Economiza ${O.fmt.brl(dif)} por pessoa${pag > 1 ? `, ${O.fmt.brl(dif * pag)} nos ${pag} pagantes` : ''}.`] : ['ok', 'equal', 'Dá na mesma', 'Os dois custam igual.']; }
+    return ['ok', 'circle-check', t, b ? `Usa ${O.fmt.pts(L[0][0] - L[b][0])} pontos a menos por ${O.fmt.brl(L[b][1])}.` : 'O dinheiro pedido é caro pelos pontos que economiza.'];
+  }
+  // só o que depende da conta; os campos ficam quietos pra não perder o cursor
+  function atualizarCmp(el) {
+    const mix = lerMix(ler(el)), m = mix.lista ? melhorDe(mix.lista) : {}, pronto = mix.lista && Number.isInteger(m.melhor);
+    const e = mix.escolha ?? (pronto ? m.melhor : mix.lista ? null : 0);
+    el.querySelectorAll('[data-cmp-l]').forEach((linha) => {
+      const n = +linha.dataset.cmpL, pos = n ? mix.boas.findIndex((l) => l.k === n - 1) + 1 : 0, ok = n ? pos > 0 : !!mix.cheio;
+      const on = ok && e === pos, r = linha.querySelector('[role="radio"]');
+      linha.classList.toggle('sel', on); r.setAttribute('aria-checked', on); r.setAttribute('aria-disabled', !ok);
+      const vm = O.valorMilhaPadrao('azul'), custo = ok && vm ? (m.custos ? m.custos[pos] : Math.round(mix.cheio * vm / 1e4)) : null;
+      linha.querySelector('[data-cmp-c]').innerHTML = `${custo != null ? O.fmt.brl(custo) : ''}${pronto && ok && pos === m.melhor ? '<small>compensa</small>' : ''}`;
+    });
+    const [cls, ic, t, s] = respostaCmp(mix, m, +el.dataset.pag), caixa = el.querySelector('.cmp-resp');
+    caixa.className = `cmp-resp ${cls}`; caixa.innerHTML = `<i data-lucide="${ic}"></i><span><b>${t}</b>${s ? `<small>${s}</small>` : ''}</span>`;
+    if (window.lucide) lucide.createIcons();
+  }
+  const atualizarCmps = () => document.querySelectorAll('.cmp').forEach(atualizarCmp);
+  const mudou = (el) => el.dispatchEvent(new Event('input', { bubbles: true }));
+  document.addEventListener('input', (e) => {
+    const el = e.target, cmp = el.closest && el.closest('.cmp'); if (!cmp) return;
+    // mudou o número: volta a sugerir o que compensa
+    if (/^(milhas|mix\d\.[pr])$/.test(el.dataset.f)) { el.classList.remove('erro'); cmp.querySelector('[data-f="mixSel"]').value = ''; }
+    atualizarCmp(cmp);
+  }, true); // antes das telas, que leem o formulário neste mesmo evento
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest && e.target.closest('[data-cmp-sel], [data-cmp-poe], [data-cmp-tira]'); if (!b) return;
+    const cmp = b.closest('.cmp'), v = ler(cmp), sel = cmp.querySelector('[data-f="mixSel"]');
+    if (b.dataset.cmpSel != null) { if (b.getAttribute('aria-disabled') !== 'true') { sel.value = b.dataset.cmpSel; mudou(sel); } return; }
+    let n = +v.mixN;
+    if (b.dataset.cmpPoe != null) { v[`mix${n}.p`] = ''; v[`mix${n}.r`] = ''; n++; }
+    else { for (let k = +b.dataset.cmpTira; k < n - 1; k++) { v[`mix${k}.p`] = v[`mix${k + 1}.p`]; v[`mix${k}.r`] = v[`mix${k + 1}.r`]; } n--; v.mixSel = ''; }
+    v.mixN = String(n); cmp.innerHTML = cmpHtml(v); mudou(cmp.querySelector('[data-f="mixN"]'));
+    cmp.querySelector(`[data-f="mix${b.dataset.cmpPoe != null ? n - 1 : Math.min(+b.dataset.cmpTira, n - 1)}.p"]`).focus();
+  });
+
+  window.KVOpcao = { assinaMix, html, ler, montar, montarPar, parDe, junto, poeEsc, tiraEsc, deOpcao, idasPara, DESTAQUES, eDinheiro };
 })();

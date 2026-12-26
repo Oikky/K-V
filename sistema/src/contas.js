@@ -13,7 +13,7 @@ export async function contasCompletas(env, filtro = {}) {
   if (filtro.programa) { onde = 'c.programa_id = ?'; args = [filtro.programa]; }
   if (filtro.ids) { onde = `c.id IN (${filtro.ids.map(() => '?').join(',') || 'NULL'})`; args = filtro.ids; }
   const contas = await todos(db, `
-    SELECT c.id, c.titular_id, p.nome AS titular, p.cpf AS titular_cpf, c.programa_id, c.clube, c.clube_custo, c.categoria, c.numero, c.ativa, c.obs,
+    SELECT c.id, c.titular_id, p.nome AS titular, p.cpf AS titular_cpf, c.programa_id, c.clube, c.clube_custo, c.categoria, c.numero, c.ativa, c.obs, c.marca,
            pr.nome AS programa, pr.limite, pr.regra, pr.renovacao, pr.valor_milha,
            COALESCE((SELECT SUM(CASE m.lado WHEN 'entrada' THEN m.pontos ELSE -m.pontos END) FROM movimentos m WHERE m.conta_id = c.id), 0) AS saldo,
            -- custo real: o que se pagou pelos pontos que entraram (sem saldo antigo, estorno, nem o que veio do Superhuman, que não anotava custo)

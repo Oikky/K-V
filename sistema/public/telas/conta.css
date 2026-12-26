@@ -92,3 +92,6 @@
   .tag-manual { font-size: 11px; font-weight: 700; color: var(--teal-soft); margin-left: 6px; }
   .aviso { padding: 10px 12px; border-radius: 12px; font-size: 13.5px; margin-bottom: 10px; }
   .aviso.danger { background: var(--danger-bg); color: var(--danger); } .aviso.ok { background: var(--ok-bg); color: var(--ok); }
+  /* situação da conta (senha, suspensa...) */
+  .situacao { margin-left: 0; } .situacao select { height: 42px; } .situacao.warn select { background: var(--warn-bg); color: var(--warn); } .situacao.danger select { background: var(--danger-bg); color: var(--danger); }
+  .situacao option { background: var(--surface-1); color: var(--text); }

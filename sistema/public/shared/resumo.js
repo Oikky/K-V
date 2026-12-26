@@ -32,7 +32,7 @@
   function opcao(o, op, comValor) {
     const t = o.trechos[op.trecho], prog = O.site(op.site).programa;
     const vm = prog ? O.valorMilhaPadrao(prog) : 0, junta = taxaJunta(op), taxa = junta ? 0 : op.taxa || 0;
-    const valor = (milhas) => brl(Math.round(milhas * vm / 1e4) + taxa);
+    const valor = (milhas) => brl(Math.round(milhas * vm / 1e4) + (op.dinheiro || 0) + taxa);
     // companhia igual ao site: no site da própria companhia (Latam, TudoAzul) ela aparece; nos outros (Smiles...) é só o site
     const cia = [op.cia === op.site ? CIA_DO_SITE[op.site] : op.cia, op.voo].filter(Boolean).join(' · ');
     const linhas = ['', `${KVProp.nomeTrecho(o, op.trecho, true)}:`];
@@ -52,7 +52,7 @@
     if (op.inclusa_em) linhas.push('Valor: incluído no valor da ida');
     else if (O.doGrupo(op)) linhas.push(`Valor${o.opcoes.some((v) => v.inclusa_em === op.id) ? ' da ida e volta' : ''}, todos os passageiros: ${brl(op.preco)}`);
     else if (op.milhas == null) linhas.push(`Valor: ${brl(op.preco)}`);
-    else linhas.push(`Quantidade de Milhas: ${O.fmt.pts(op.milhas)}${comMala ? ` ou ${O.fmt.pts(op.milhas_mala)} com mala` : ''}${taxa ? ` + ${brl(taxa)}` : ''}`);
+    else linhas.push(`Quantidade de Milhas: ${O.fmt.pts(op.milhas)}${comMala ? ` ou ${O.fmt.pts(op.milhas_mala)} com mala` : ''}${op.dinheiro ? ` + ${brl(op.dinheiro)} em dinheiro` : ''}${taxa ? ` + ${brl(taxa)}${op.dinheiro ? ' de taxa' : ''}` : ''}`);
     if (comValor && vm && op.milhas != null) linhas.push(`Valor: ${valor(op.milhas)}${comMala ? ` ou ${valor(op.milhas_mala)} com mala` : ''}`);
     if (op.obs) linhas.push(op.obs);
     return linhas;

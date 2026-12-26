@@ -77,7 +77,7 @@
     return [...m.values()].map((g) => ({ ...g, valor: valorMilha(c, g.programa), padrao: O.valorMilhaPadrao(g.programa), reais: Math.round(g.milhas * valorMilha(c, g.programa) / 1e4) }));
   }
   const taxas = (o, c) => opsDaCombo(o, c).reduce((s, x) => s + (x.taxa || 0) * O.pagantes(o), 0);
-  const dinheiro = (o, c) => opsDaCombo(o, c).reduce((s, x) => s + (O.site(x.site).forma === 'dinheiro' ? O.custo(x, o) : 0), 0);
+  const dinheiro = (o, c) => opsDaCombo(o, c).reduce((s, x) => s + (O.site(x.site).forma === 'dinheiro' ? O.custo(x, o) : (x.dinheiro || 0) * O.pagantes(o)), 0);
   const milhasCombo = (o, c) => porPrograma(o, c).reduce((s, g) => s + g.milhas, 0);
   const precoCalc = (o, c) => porPrograma(o, c).reduce((s, g) => s + g.reais, 0) + taxas(o, c) + dinheiro(o, c);
   // preço final à vista: o digitado, se houver, ou o calculado

@@ -149,6 +149,9 @@ A **consolidadora** vende a passagem em reais: é um voo de verdade do trecho, q
 **Taxa** *(vault)*:
 Taxa de embarque. É paga em dinheiro mesmo quando a passagem sai em pontos.
 
+**Pontos + dinheiro**:
+Na TudoAzul e na Interline, o mesmo voo pode sair só em pontos ou com menos pontos e uma parte em dinheiro (fora a taxa). Ao lançar o voo, a pessoa escreve os jeitos que o site oferece numa lista (até 5 misturas) e o sistema marca o que compensa: pontos × valor da milha + dinheiro. Dá pra escolher outro. Quem pesquisa e não recebe o valor da milha vê só qual compensa. (Decidido em 2026-12-25.)
+
 **Custo em pontos**:
 Milhas × valor da milha + taxa. É quanto a opção custa pra K&V quando sai em pontos.
 
@@ -254,6 +257,12 @@ Uma versão só de cada tela, no jeito da rodada 8. Uma trilha no topo (Pesquisa
 - **Fechamento (`fechamento.html`):** quatro passos na mesma tela: qual ela aceitou (o cartão escolhido fica laranja), quem paga (já vem o cliente ligado ao contato, ou cadastra com nome e WhatsApp preenchidos), quem voa (busca pelo cadastro, "costumam ir" com quem já viajou junto, ou pessoa nova) e recebimento (Pix, cartão ou parcelado; quanto já recebeu). Avisa passaporte faltando ou vencendo em voo internacional. Dá pra fechar faltando passageiro.
 - **Emissão (`emissao.html`):** um cartão por voo. Em pontos, o sistema **sugere a conta**: com saldo, sem estourar vagas, com menos CPFs novos e usando antes os pontos que vão vencer. Trocar abre a lista de contas com busca. Digita o localizador e registra: a saída entra sozinha na conta. Com todos os voos emitidos, o orçamento vai pra Emitido.
 - **Suposição a confirmar:** pergunta 13 (2 ou 3 combinações).
+
+**Lista de contas, uma linha por pessoa (2026-12-26)**
+Substitui as vistas "por titular" e "tabela" das rodadas 1, 4 e 5.
+- **Tabela:** uma linha por titular, como no Coda, e cada programa com saldo, situação e CPFs (com barrinha). A ordem por várias colunas continua. Motivo: o nome repetido em várias linhas confundia.
+- **Busca que entende frases:** no lugar das listas de seleção. Aceita "sem", "até", "entre", "ou" e nomes ("smiles 50 mil sem clube"). Condição negada sem programa ("sem clube") vale pra pessoa inteira. A conta que bate ganha fundo; nenhuma célula é apagada, pra grade não sumir.
+- **Situação da conta:** normal, senha, em análise, suspensa ou bloqueada. O dono troca na tela da conta. O que estava anotado no documento antigo já veio marcado. Conta com problema não é sugerida na emissão: fica no fim da lista e, se escolhida na mão, avisa (não bloqueia).
 
 **Regras gerais de tela (2026-10-16)**
 - **Celular é prioridade:** o dono usa o sistema principalmente no **celular**; os pesquisadores, no **computador**. O celular precisa estar impecável.

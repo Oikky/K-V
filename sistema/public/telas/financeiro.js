@@ -70,7 +70,7 @@ KVTelas['financeiro'] = function () {
         ${prox ? `<span class="pq">Depois: ${brl(prox.total)} em ${MESES[+prox.mes.split('-')[1] - 1]}</span>` : ''}
       </article>`; }).join('')}</div>`;
   }
-  const NOMES_GASTO = { compra: 'Compra de pontos', clube: 'Clube', transferencia: 'Transferência', taxa: 'Taxa de embarque', passagem: 'Passagem' };
+  const NOMES_GASTO = { compra: 'Compra de pontos', clube: 'Clube', transferencia: 'Transferência', taxa: 'Taxa e parte em dinheiro', passagem: 'Passagem' };
   const descGasto = (p) => p.origem === 'emi' ? `${NOMES_GASTO[p.tipo]} · ${esc(p.quem || '')} (#${p.orcamento_id})` : `${NOMES_GASTO[p.tipo] || p.tipo} · ${esc(p.quem.split(' ')[0])}${p.programa ? ` · ${esc((KV.programa(p.programa) || { nome: p.programa }).nome)}` : ''}`;
 
   const dlg = document.createElement('dialog'); dlg.className = 'janela lateral'; document.body.append(dlg);

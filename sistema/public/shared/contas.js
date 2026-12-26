@@ -14,6 +14,9 @@
   };
   const SAIDA_TIPOS = { emissao: { nome: 'Emissão' }, transferencia: { nome: 'Transferência' }, expiracao: { nome: 'Expiração' }, ajuste: { nome: 'Ajuste' } };
 
+  // problema marcado na conta; sem marca = normal
+  const MARCAS = { senha: { nome: 'Senha', cor: 'warn' }, analise: { nome: 'Em análise', cor: 'warn' }, suspensa: { nome: 'Suspensa', cor: 'danger' }, bloqueada: { nome: 'Bloqueada', cor: 'danger' } };
+
   let programas = [], categorias = [], contas = [], cartoes = [];
   const programa = (id) => programas.find((p) => p.id === id);
 
@@ -70,7 +73,7 @@
   }
 
   window.KV = Object.assign(window.KV || {}, {
-    hoje: HOJE, isoDia, diasAte, esc, fmt, entradaTipos: ENTRADA_TIPOS, saidaTipos: SAIDA_TIPOS,
+    hoje: HOJE, isoDia, diasAte, esc, fmt, entradaTipos: ENTRADA_TIPOS, saidaTipos: SAIDA_TIPOS, marcas: MARCAS,
     carregar, adaptar, programa, programas: () => programas, categoriasAzul: () => Object.fromEntries(categorias.filter((c) => c.programa_id === 'azul').map((c) => [c.nome, c.limite])),
     contas: () => contas, custoRealPrograma,
     // cartões de crédito da K&V; o último usado num lançamento vem marcado da próxima vez (só neste navegador)

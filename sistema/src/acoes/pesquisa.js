@@ -1,6 +1,7 @@
 // Ações da pesquisa de voos: opções, lista de conferência, quem pesquisa e "marcar como pesquisado".
 import { acao, Recusa, ehDono } from '../acoes.js';
 import { pesquisaCria } from './orcamentos.js';
+import { COM_DINHEIRO, melhorMistura, valorMilhaDoSite } from '../misturas.js';
 
 // site → como paga e de qual programa sai a milha (igual a public/shared/orc.js)
 export const SITES = { Smiles: 'smiles', Latam: 'latam', TudoAzul: 'azul', Interline: 'azul', Consolidadora: null, Skyscanner: null };
@@ -67,12 +68,20 @@ async function conferir(db, o, d, semIda = false) {
     const rotDe = (ti) => (rot.find((t) => t.ordem === ti) || {}).roteiro || 0;
     if (!ida || ida.site !== 'Consolidadora' || ida.inclusa_em || ida.trecho >= d.trecho || rotDe(ida.trecho) !== rotDe(d.trecho)) throw new Recusa('Escolha uma ida da consolidadora deste roteiro');
   }
-  const milhas = pontos ? d.milhas : null, taxa = pontos ? d.taxa : null, preco = pontos || inclusa != null ? null : d.preco;
+  let milhas = pontos ? d.milhas : null; const taxa = pontos ? d.taxa : null, preco = pontos || inclusa != null ? null : d.preco;
   if (pontos && (!inteiro(milhas, 1, 10_000_000) || !(taxa == null || inteiro(taxa, 0, 100_000_00)))) throw new Recusa('Milhas ou taxa inválidas');
   if (!pontos && inclusa == null && !inteiro(preco, 1, 1_000_000_00)) throw new Recusa('Preço inválido');
   const voo = String(d.voo || '').trim().toUpperCase().slice(0, 20);
   const cia = String(d.cia || voo.split(' ')[0] || d.site).slice(0, 40);
   const link = String(d.link || '').trim().slice(0, 2000);
+  // pontos + dinheiro: grava o jeito escolhido (sem escolha, o que compensa) e guarda o que foi comparado
+  const podeDin = COM_DINHEIRO.includes(d.site);
+  if (!podeDin || 'misturas' in d) { extra.dinheiro = null; extra.misturas = null; }
+  if (podeDin && d.misturas != null) {
+    const melhor = melhorMistura(d.misturas, await valorMilhaDoSite(db)), i = d.escolha ?? melhor;
+    if (!inteiro(i, 0, d.misturas.length - 1)) throw new Recusa('Escolha um dos jeitos da lista');
+    milhas = d.misturas[i][0]; extra.dinheiro = d.misturas[i][1] || null; extra.misturas = JSON.stringify(d.misturas);
+  }
   const campos = [d.trecho, d.site, d.data, d.sai, chega, cia, voo, escalas, malas, milhas, taxa, preco, link];
   extra.inclusa_em = inclusa;
   return { campos, colsExtra: Object.keys(extra), valsExtra: Object.values(extra) };

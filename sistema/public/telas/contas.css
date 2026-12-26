@@ -1,40 +1,48 @@
 /* Estilo da tela contas (só vale enquanto ela está aberta). */
-  .filtros { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 16px; }
-  .sel { position: relative; display: inline-flex; align-items: center; }
-  .sel select { appearance: none; height: 42px; border-radius: var(--r-pill); border: 1px solid var(--line); background: var(--surface-1); padding: 0 38px 0 16px; font-weight: 600; font-size: 15px; color: var(--text); cursor: pointer; max-width: 100%; }
-  .sel select:focus-visible { outline: 2px solid var(--orange); }
-  .sel::after { content: ''; position: absolute; right: 16px; width: 8px; height: 8px; border-right: 2px solid var(--text-3); border-bottom: 2px solid var(--text-3); rotate: 45deg; translate: 0 -2px; pointer-events: none; }
-  .sel.ativo select { border-color: var(--orange); background: var(--orange-soft); }
-  .escondido { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .resultado { display: flex; align-items: center; gap: 12px; min-height: 30px; margin: 10px 0; font-size: 14px; color: var(--text-2); flex-wrap: wrap; }
+  .resultado b { color: var(--text); }
+  .limpa { border: 0; background: none; padding: 4px 0; cursor: pointer; color: var(--orange); font-weight: 700; font-size: 14px; }
 
-  .grade-tit { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
-  .tit { background: var(--surface-1); border-radius: var(--r-card); padding: 18px 18px 8px; }
-  .tit header { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
-  .av { width: 40px; height: 40px; border-radius: 50%; background: var(--surface-3); display: grid; place-items: center; font-weight: 700; font-size: 14px; flex: none; }
-  .tit header .tot { margin-left: auto; text-align: right; font-size: 13px; color: var(--text-2); }
-  .tit header .tot b { display: block; font: 800 17px var(--font-brand); color: var(--text); }
-  .linha-conta { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; padding: 12px 0; border-top: 1px solid var(--line); text-decoration: none; }
-  .linha-conta:hover { color: var(--orange); }
-  .linha-conta .s { text-align: right; font-weight: 700; }
-  .linha-conta .det { grid-column: 1 / -1; display: flex; gap: 10px; align-items: center; font-size: 13px; color: var(--text-2); flex-wrap: wrap; }
-  .linha-conta .det .barra { flex: 1; max-width: 120px; }
+  /* ---------- busca ---------- */
+  .esperta { position: relative; max-width: 860px; }
+  .caixa { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 52px; padding: 7px 14px; border-radius: 26px; border: 1px solid var(--line); background: var(--surface-1); cursor: text; }
+  .caixa:focus-within { border-color: var(--orange); } .caixa > svg { width: 19px; color: var(--text-3); flex: none; margin-right: 4px; }
+  .caixa input { flex: 1 1 170px; min-width: 0; height: 36px; border: 0; outline: 0; background: none; font-size: 16px; } .caixa input::placeholder { color: var(--text-3); }
+  .ficha { display: inline-flex; flex-wrap: wrap; align-items: center; min-height: 36px; padding: 0 5px 0 13px; border-radius: 18px; background: var(--orange-soft); border: 1px solid var(--orange); font-weight: 700; font-size: 14px; }
+  .ficha span { display: inline-flex; align-items: center; gap: 3px; min-height: 34px; } .ficha span + span { margin-left: 4px; padding-left: 9px; border-left: 1px solid var(--line); }
+  .ficha button { display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; } .ficha button:hover { background: var(--surface-3); } .ficha svg { width: 14px; }
+  .ou { padding: 0 3px; font-weight: 700; font-size: 14px; color: var(--text-2); }
+  .sug { position: absolute; z-index: 40; top: calc(100% + 6px); left: 0; right: 0; margin: 0; padding: 8px; list-style: none; border-radius: 20px; border: 1px solid var(--line); background: var(--surface-1); box-shadow: var(--shadow-pop); max-height: min(400px, 55dvh); overflow: auto; }
+  .sug[hidden] { display: none; }
+  .sug li { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; cursor: pointer; font-weight: 600; } .sug li[aria-selected="true"] { background: var(--surface-3); }
+  .sug li::first-letter { text-transform: uppercase; } .sug li small { margin-left: auto; color: var(--text-3); font-size: 13px; white-space: nowrap; }
+  .sug .aviso { cursor: default; color: var(--warn); font-size: 14px; }
 
-  /* cabeçalho que ordena, como no Windows */
+  /* ---------- tabela: larguras fixas, a grade não muda com o filtro ---------- */
+  .tabela-wrap { max-height: calc(100dvh - 218px); overflow: auto; overscroll-behavior-x: contain; }
+  table { border-collapse: separate; border-spacing: 0; table-layout: fixed; min-width: 1080px; }
+  .c-nome { width: 128px; } .c-saldo { width: 78px; } .c-cpf { width: 100px; }
+  thead { position: sticky; top: 0; z-index: 3; } thead th { background: var(--surface-1); padding: 9px 8px; } thead tr:last-child th { border-bottom: 1px solid var(--line); }
+  thead .g { padding-top: 13px; padding-bottom: 0; font-size: 14px; color: var(--text); }
+  td { padding: 7px 8px; height: 46px; } td:first-child b { display: block; overflow: hidden; text-overflow: ellipsis; } tbody tr:first-child td { border-top: 0; }
+  th:first-child, td:first-child { position: sticky; left: 0; z-index: 2; background: var(--surface-1); }
+  .ini { border-left: 1px solid var(--surface-3); }
+  tbody tr:hover td { background: var(--surface-2); }
   th.ord { padding: 0; }
-  th.ord button { all: unset; box-sizing: border-box; width: 100%; display: inline-flex; align-items: center; gap: 6px; padding: 12px 14px; cursor: pointer; font-size: 12.5px; font-weight: 700; color: var(--text-3); white-space: nowrap; }
-  th.ord.dir button { justify-content: flex-end; }
-  th.ord button:hover { color: var(--text); }
-  th.ord button:focus-visible { outline: 2px solid var(--orange); outline-offset: -2px; border-radius: 8px; }
-  th.ord.ativa button { color: var(--orange); }
-  th.ord .prio { display: inline-grid; place-items: center; min-width: 18px; height: 18px; border-radius: 9px; background: var(--orange-soft); color: var(--orange); font-size: 11px; font-weight: 800; }
-  th.ord .seta { width: 14px; height: 14px; opacity: 0; }
-  th.ord button:hover .seta { opacity: .5; }
-  th.ord.ativa .seta { opacity: 1; }
+  th.ord button { all: unset; box-sizing: border-box; width: 100%; display: inline-flex; align-items: center; gap: 4px; padding: 9px 8px; cursor: pointer; white-space: nowrap; }
+  th.dir button { justify-content: flex-end; } th.ord button:hover { color: var(--text); } th.ord button:focus-visible { outline: 2px solid var(--orange); outline-offset: -2px; border-radius: 8px; }
+  th.ativa button { color: var(--orange); } th .seta { width: 13px; height: 13px; } th .prio { font-size: 12px; }
+  .abre-conta { all: unset; cursor: pointer; } .abre-conta:hover { color: var(--orange); } .abre-conta:focus-visible { outline: 2px solid var(--orange); outline-offset: 3px; border-radius: 4px; }
+  .zero { color: var(--text-3); font-weight: 500; } .nao-tem { text-align: center; color: var(--text-3); font-size: 13.5px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 4px; } .chips .chip { height: 22px; padding: 0 7px; font-size: 12px; }
+  .vg { display: flex; align-items: center; gap: 6px; } .vg span:first-child { width: 38px; text-align: right; } .vg .barra { flex: 1; min-width: 0; }
+  .cpf { font-weight: 600; color: var(--text-2); } .cpf.warn { color: var(--warn); } .cpf.danger { color: var(--danger); }
+  /* com filtro: a conta que bate ganha fundo no bloco inteiro; as outras só perdem o negrito */
+  .filtrada td.bate, .filtrada tr:hover td.bate { background: var(--teal-bg); }
+  .filtrada td:not(.bate) .abre-conta b { font-weight: 500; color: var(--text-2); }
+  .vazio { padding: 44px 20px; text-align: center; color: var(--text-2); }
 
-  /* no celular, a tabela é a mesma do PC: rola pro lado, com o titular fixo à esquerda */
   @media (max-width: 760px) {
-    .grade-tit { grid-template-columns: 1fr; }
-    .tabela-wrap th:first-child, .tabela-wrap td:first-child { position: sticky; left: 0; z-index: 1; background: var(--surface-1); box-shadow: 1px 0 0 var(--line); }
-    .filtros .busca-wrap { flex: 1 1 100%; } .busca { width: 100%; }
-    .filtros .sel { flex: 1 1 calc(50% - 5px); } .filtros .sel select { width: 100%; }
+    .tabela-wrap { max-height: calc(100dvh - 200px); } .c-nome { width: 104px; }
   }
+  td[data-ir] { cursor: pointer; }

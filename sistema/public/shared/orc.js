@@ -112,6 +112,10 @@
   };
   // taxa ainda não anotada (fica vazia até o pesquisador ver no fim da busca)
   const taxaTxt = (t) => (t == null ? 'taxa a ver' : fmt.brl(t));
+  // pontos + dinheiro (Azul e Interline): "32.000 pts + R$ 380,00 + R$ 52,00 de taxa"; sem dinheiro, como sempre foi
+  const extraTxt = (op) => (op.dinheiro ? `${fmt.brl(op.dinheiro)} + ${op.taxa == null ? 'taxa a ver' : `${fmt.brl(op.taxa)} de taxa`}` : taxaTxt(op.taxa));
+  // o que ficou de fora na comparação: "só 60.000 pts ou 45.000 pts + R$ 240,00"
+  const comparadoTxt = (op) => (op.misturas || []).filter(([p, r]) => !(p === op.milhas && r === (op.dinheiro || 0))).map(([p, r]) => (r ? `${fmt.pts(p)} pts + ${fmt.brl(r)}` : `só ${fmt.pts(p)} pts`)).join(' ou ');
   // "1.234,56", "1234.5", "R$ 99" → centavos (ou null)
   const lerReais = (t) => { const n = +String(t ?? '').replace(/[^\d,.]/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.'); return isFinite(n) && n > 0 ? Math.round(n * 100) : null; };
 
@@ -119,8 +123,8 @@
   let valoresMilha = {};
   const usarProgramas = (lista) => { valoresMilha = Object.fromEntries((lista || []).filter((p) => p.valor_milha != null).map((p) => [p.id, p.valor_milha])); };
   const valorMilhaPadrao = (prog) => valoresMilha[prog] || 0;
-  // custo pra K&V, em centavos, por pessoa: milhas × valor da milha + taxa, ou o preço em dinheiro
-  const custoPessoa = (op) => site(op.site).forma === 'pontos' ? Math.round(op.milhas * valorMilhaPadrao(site(op.site).programa) / 1e4) + (op.taxa || 0) : op.preco;
+  // custo pra K&V, em centavos, por pessoa: milhas × valor da milha + a parte em dinheiro (Azul e Interline) + taxa, ou o preço em dinheiro
+  const custoPessoa = (op) => site(op.site).forma === 'pontos' ? Math.round(op.milhas * valorMilhaPadrao(site(op.site).programa) / 1e4) + (op.dinheiro || 0) + (op.taxa || 0) : op.preco;
   // consolidadora: o preço já é de todos os passageiros, e a volta incluída na ida (inclusa_em) não custa nada sozinha
   const doGrupo = (op) => op.site === 'Consolidadora';
   const custo = (op, o) => (op.inclusa_em ? 0 : doGrupo(op) ? op.preco : custoPessoa(op) * pagantes(o));
@@ -157,6 +161,6 @@
   }
 
   window.KVOrc = { aeroportos: AEROPORTOS, aeroporto, cidadeCurta, etapas: ETAPAS, etapa, idade, parado, dataCurta, rota, destino, esc, roteiros, letra, cidades, diasTexto,
-    sites: SITES, site, internacional: (o) => o.trechos.some((t) => aeroporto(t.de).int || aeroporto(t.para).int), janelaDias, diaCurto, pagantes, total, fmtPax, fmt, taxaTxt, lerReais, isoDia,
+    sites: SITES, site, internacional: (o) => o.trechos.some((t) => aeroporto(t.de).int || aeroporto(t.para).int), janelaDias, diaCurto, pagantes, total, fmtPax, fmt, taxaTxt, extraTxt, comparadoTxt, lerReais, isoDia,
     usarProgramas, valorMilhaPadrao, custoPessoa, custo, doGrupo, parDoVoo, parHtml, precoTxt, trilha, passos, telaDa };
 })();

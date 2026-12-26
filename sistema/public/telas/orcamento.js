@@ -80,9 +80,9 @@ KVTelas['orcamento'] = function () {
   // milhas curtas: 51.000 → 51k, 129.500 → 130k
   const kMil = (n) => `${(n / 1000).toLocaleString('pt-BR', { maximumFractionDigits: n >= 100000 ? 0 : 1 })}k`;
   // o mais barato: pro dono, pelo custo; pra quem pesquisa, pelas milhas (ou o preço em dinheiro)
-  const peso = (x) => (dono ? O.custo(x, o) : x.milhas != null ? x.milhas : x.preco);
+  const peso = (x) => (dono ? O.custo(x, o) : x.milhas != null ? (x.misturas ? x.misturas[0][0] : x.milhas) : x.preco); // com dinheiro junto, compara pelo só pontos
   const maisBarata = (l) => l.filter((x) => !x.inclusa_em).sort((a, b) => peso(a) - peso(b))[0];
-  const curto = (x) => (x.milhas != null ? kMil(x.milhas) : x.inclusa_em ? 'na ida' : `R$${Math.round(x.preco / 100)}`);
+  const curto = (x) => (x.milhas != null ? `${kMil(x.milhas)}${x.dinheiro ? '+R$' : ''}` : x.inclusa_em ? 'na ida' : `R$${Math.round(x.preco / 100)}`);
   function filtroDias(ti, dias) {
     const dia = KVShell.param('dia'), pedidos = [o.trechos[ti].data, ...o.trechos[ti].outrasDatas];
     const n = (d) => opsDo(ti).filter((x) => x.data === d).length;
@@ -137,7 +137,8 @@ KVTelas['orcamento'] = function () {
       ['Voo', [op.voo, op.cia, op.cabine].filter(Boolean).map(esc).join(' · ')],
       ['Escalas', `${op.escalas ? `${op.escalas} escala${op.escalas > 1 ? 's' : ''}` : 'direto'}${onde ? ` · ${esc(onde)}` : ''}`],
       ['Bagagem', op.bagagem ? `${op.bagagem > 1 ? `${op.bagagem} malas` : '1 mala'}${op.milhas_mala ? ` (+ ${fmt.pts(op.milhas_mala)} pts)` : ''}` : 'sem mala despachada'],
-      eDinheiro(op.site) ? ['Preço', precoLongo(op)] : ['Milhas e taxa', `${fmt.pts(op.milhas)} pts + ${O.taxaTxt(op.taxa)} por pessoa`],
+      eDinheiro(op.site) ? ['Preço', precoLongo(op)] : ['Milhas e taxa', `${fmt.pts(op.milhas)} pts + ${O.extraTxt(op)} por pessoa`],
+      op.misturas ? ['Comparado com', O.comparadoTxt(op)] : null,
       dono && !op.inclusa_em ? ['Custo total', fmt.brl(O.custo(op, o))] : null,
       fora.length ? ['Fora do pedido', `<span class="warn-t">${fora.join(' · ')}</span>`] : null,
       op.destaque ? ['Destaque', esc(op.destaque)] : null,
@@ -163,7 +164,7 @@ KVTelas['orcamento'] = function () {
       <button class="v4 ${melhor ? 'menor' : ''}" data-voo="${op.id}" aria-expanded="${on}">
         <span class="site" data-s="${esc(op.site)}">${esc(op.site)}</span>
         <span class="h">${O.diaCurto(op.data)} ${O.dataCurta(op.data)} · ${op.sai} → ${esc(op.chega.replace(/ \+\d$/, ''))}${/\+\d$/.test(op.chega) ? `<small>${op.chega.slice(-2)}</small>` : ''}</span>
-        <span class="p">${!dinheiro ? `${fmt.pts(op.milhas)} <small class="u">pts</small>` : op.inclusa_em ? 'Incluída' : fmt.brl(op.preco)}<small>${!dinheiro ? `+ ${O.taxaTxt(op.taxa)}` : op.inclusa_em ? 'no valor da ida' : O.doGrupo(op) ? (voltasDe(op).length ? 'ida e volta, todos' : 'todos os passageiros') : 'em dinheiro'}</small></span>
+        <span class="p">${!dinheiro ? `${fmt.pts(op.milhas)} <small class="u">pts</small>` : op.inclusa_em ? 'Incluída' : fmt.brl(op.preco)}<small>${!dinheiro ? `+ ${op.dinheiro ? `${fmt.brl(op.dinheiro)}</small><small>+ ` : ''}${O.taxaTxt(op.taxa)}${op.dinheiro && op.taxa != null ? ' taxa' : ''}` : op.inclusa_em ? 'no valor da ida' : O.doGrupo(op) ? (voltasDe(op).length ? 'ida e volta, todos' : 'todos os passageiros') : 'em dinheiro'}</small></span>
         <span class="m">${op.escalas ? `${op.escalas} escala${op.escalas > 1 ? 's' : ''}` : 'direto'} · ${op.bagagem ? (op.bagagem > 1 ? `${op.bagagem} malas` : '1 mala') : 'sem mala'}${op.voo ? ` · ${esc(op.voo)}` : ''}${melhor ? `<span class="melhor">${dono ? 'menor custo' : 'menos milhas'}</span>` : ''}${foraDoPedido(op).length ? '<span class="fora">fora do pedido</span>' : ''}</span>
         <span class="chev"><i data-lucide="chevron-down"></i></span></button>
       <div class="det-wrap" ${on ? '' : 'inert'}><div><div class="det">${detalheOp(op)}</div></div></div></div>`;
@@ -316,7 +317,7 @@ KVTelas['orcamento'] = function () {
     // campos que mudam o formulário: valor na ida, ida e volta juntas, dia (o "Chega no dia" mostra as datas)
     dlg.querySelectorAll('[data-f="inclusaEm"], [data-f="junto"], [data-f$="data"]').forEach((el) => el.addEventListener('change', () => {
       const f = el.dataset.f; rascunho = lerCampos(); abrirNova(); KVShell.icones(); const n = dlg.querySelector(`[data-f="${f}"]`); if (n) n.focus(); }));
-    dlg.querySelectorAll('[data-f], [data-esc]').forEach((el) => el.addEventListener('input', () => { rascunho = lerCampos(); }));
+    dlg.querySelector('.corpo').addEventListener('input', () => { rascunho = lerCampos(); });
     // escalas: cada voo (ou a ida e a volta, juntas) tem a sua lista
     dlg.querySelectorAll('[data-poe-esc]').forEach((b) => b.onclick = () => { rascunho = lerCampos(); const foco = KVOpcao.poeEsc(rascunho, b.dataset.poeEsc); abrirNova(); KVShell.icones(); dlg.querySelector(foco).focus(); });
     dlg.querySelectorAll('[data-tira-esc]').forEach((b) => b.onclick = () => { rascunho = lerCampos(); const foco = KVOpcao.tiraEsc(rascunho, b.dataset.tiraEsc); abrirNova(); KVShell.icones(); const p2 = dlg.querySelector(foco); if (p2) p2.focus(); });

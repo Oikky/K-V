@@ -110,6 +110,8 @@
     },
     orcamentos: () => obter('/api/orcamentos'),
     ponto: () => obter('/api/ponto'),
+    // só pontos x pontos + dinheiro: devolve { melhor } sem mostrar o valor da milha
+    comparar: (misturas) => pedir('/api/comparar?misturas=' + misturas.map((m) => m.join('-')).join(',')),
     empresa: () => obter('/api/empresa'),
     recibos: () => obter('/api/recibos'),
     pessoas: () => obter('/api/pessoas'),

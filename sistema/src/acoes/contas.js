@@ -175,6 +175,20 @@ acao('conta.editar', ['dono'], async ({ db }, d) => {
   };
 });
 
+// marca um problema na conta (senha, suspensa...) ou volta pra normal (null)
+const MARCAS = { senha: 'problema de senha', suspensa: 'suspensa', bloqueada: 'bloqueada', analise: 'em análise' };
+acao('conta.marcar', ['dono'], async ({ db }, d) => {
+  const c = Number.isInteger(d.id) ? await db.prepare('SELECT id, marca FROM contas WHERE id = ?').bind(d.id).first() : null;
+  if (!c) throw new Recusa('Conta não encontrada', 404);
+  const marca = d.marca ?? null;
+  if (marca !== null && !Object.hasOwn(MARCAS, marca)) throw new Recusa('Situação inválida');
+  return {
+    resultado: { id: c.id },
+    comandos: [db.prepare('UPDATE contas SET marca = ? WHERE id = ?').bind(marca, c.id)],
+    eventos: [{ entidade: 'conta', id: c.id, texto: marca ? `Marcou a conta: ${MARCAS[marca]}` : 'Marcou a conta como normal', antes: { marca: c.marca }, depois: { marca } }],
+  };
+});
+
 // configurações dos programas: valor da milha (milionésimos), limite de CPFs e como as vagas voltam; níveis da Azul
 const REGRAS = { ano: 'zera em 1º de janeiro', janela: 'cada um libera a vaga 12 meses após a emissão', manual: 'troca manual com 30 dias de carência' };
 acao('config.programas', ['dono'], async ({ db }, { programas = [], niveis = {} }) => {

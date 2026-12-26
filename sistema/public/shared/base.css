@@ -502,3 +502,25 @@ body.vendo-como .area { padding-top: 64px; }
 .det .par-voo { opacity: 0; transform: translateY(-6px); transition: opacity .12s ease, transform .2s var(--eo); }
 .aberto .det .par-voo { opacity: 1; transform: none; transition: opacity .25s ease calc(.06s + var(--i, 0) * .03s), transform .3s var(--eo) calc(.06s + var(--i, 0) * .03s); }
 @media (prefers-reduced-motion: reduce) { .det .par-voo { transform: none; } }
+
+/* TudoAzul e Interline: lista de pontos + dinheiro no formulário da opção (shared/opcao-form.js) */
+.cmp { display: grid; gap: 10px; min-width: 0; }
+.cmp-lista { border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+.cmp-l { display: grid; grid-template-columns: 26px minmax(0, 1fr) minmax(0, 1fr) 84px 32px; gap: 6px; align-items: center; padding: 8px 6px 8px 10px; transition: background-color .2s; }
+.cmp-l + .cmp-l { border-top: 1px solid var(--line); } .cmp-l.cab { padding-block: 6px; font-size: 12px; font-weight: 700; color: var(--text-3); } .cmp-l.sel { background: var(--teal-bg); }
+.cmp-l input { width: 100%; min-width: 0; height: 40px; padding: 0 8px; border: 1px solid transparent; border-radius: 10px; background: var(--surface-2); font-variant-numeric: tabular-nums; } .cmp-l input.erro { border-color: var(--danger); }
+.cmp-l input::placeholder { color: var(--text-3); }
+.cmp-so { padding-left: 8px; color: var(--text-3); font-size: 13px; }
+.cmp-c { text-align: right; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; } .cmp-c small { display: block; font-size: 12px; color: var(--ok); }
+.cmp-rad { all: unset; display: grid; place-items: center; min-height: 40px; cursor: pointer; } .cmp-rad[aria-disabled="true"] { cursor: default; opacity: .6; }
+.cmp-rad span { width: 18px; height: 18px; box-sizing: border-box; border: 2px solid var(--text-3); border-radius: 50%; display: grid; place-items: center; }
+.cmp-rad[aria-checked="true"] span { border-color: var(--teal-soft); } .cmp-rad[aria-checked="true"] span::after { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--teal-soft); }
+.cmp-x { all: unset; width: 32px; height: 40px; display: grid; place-items: center; color: var(--text-3); cursor: pointer; } .cmp-x:hover { color: var(--text); }
+.cmp-mais { all: unset; justify-self: start; display: flex; align-items: center; gap: 8px; min-height: 44px; color: var(--teal-soft); font-weight: 700; cursor: pointer; }
+.cmp-rad:focus-visible, .cmp-x:focus-visible, .cmp-mais:focus-visible { outline: 2px solid var(--orange); outline-offset: 1px; border-radius: 8px; }
+.cmp svg { width: 16px; height: 16px; flex: none; }
+.cmp-resp { display: flex; gap: 10px; padding: 11px 12px; border-radius: 14px; background: var(--surface-2); color: var(--text-2); transition: background-color .2s; }
+.cmp-resp b { display: block; color: var(--text); font-size: 14.5px; line-height: 1.25; } .cmp-resp small { display: block; margin-top: 3px; font-size: 12.5px; } .cmp-resp svg { margin-top: 1px; }
+.cmp-resp.ok { background: var(--ok-bg); } .cmp-resp.ok svg { color: var(--ok); } .cmp-resp.av { background: var(--warn-bg); } .cmp-resp.av svg { color: var(--warn); }
+@media (max-width: 760px) and (pointer: coarse) { .cmp-l input { font-size: 16px; } }
+@media (prefers-reduced-motion: reduce) { .cmp-l, .cmp-resp { transition: none; } }

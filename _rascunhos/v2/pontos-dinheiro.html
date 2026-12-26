@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="pt-BR" data-theme="escuro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Só pontos ou pontos + dinheiro · K&amp;V</title>
+<!-- RASCUNHO DESCARTÁVEL: na TudoAzul e na Interline, comparar só pontos com pontos + dinheiro (?v=1|2|3, &quem=dono|pesq, &ex=mix|so|vazio).
+     1 = lado a lado; 2 = preço de cada ponto (régua); 3 = lista de misturas. Dados fictícios.
+     O formulário em volta é o de verdade (shared/opcao-form.js); só a parte dos valores é nova. -->
+<link rel="stylesheet" href="../../sistema/public/shared/base.css">
+<link rel="stylesheet" href="../../sistema/public/barra.css">
+<script src="https://cdn.jsdelivr.net/npm/lucide@0.469.0/dist/umd/lucide.min.js"></script>
+<style>
+  body { font-size: 14px; overflow: hidden; }
+  :root { --eo: cubic-bezier(0.23, 1, 0.32, 1); }
+  svg.lucide { width: 16px; height: 16px; flex: none; }
+  .tela { display: grid; grid-template-columns: minmax(0, 1fr) 400px; height: 100dvh; }
+
+  /* o site do programa (de mentira) */
+  .site-f { background: #eef1f5; color: #23314a; overflow: auto; font-family: system-ui, sans-serif; padding: 28px 28px 90px; }
+  .site-f h1 { font-size: 20px; margin-bottom: 16px; }
+  .site-f .cx { max-width: 720px; background: #fff; border-radius: 12px; padding: 18px 20px; }
+  .site-f .v { display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: baseline; padding-bottom: 14px; } .site-f .v b { font-size: 20px; }
+  .site-f .ln { display: flex; justify-content: space-between; gap: 12px; padding: 12px 0; border-top: 1px solid #e3e7ee; font-variant-numeric: tabular-nums; } .site-f .ln b { font-size: 16px; }
+  .site-f p { max-width: 720px; font-size: 13px; color: #4a5565; }
+
+  .painel { position: relative; height: 100dvh; background: var(--bg); border-left: 1px solid var(--line); overflow: hidden; }
+  .rolo { height: 100%; overflow: auto; padding: 16px 14px; display: flex; flex-direction: column; gap: 12px; }
+  .rolo h2 { font-size: 18px; } .rolo .sub { color: var(--text-2); font-size: 13px; }
+  .voo { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; padding: 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface-1); font-variant-numeric: tabular-nums; }
+  .voo b { font-size: 15px; } .voo span { color: var(--text-2); font-size: 12.5px; } .voo > :nth-child(even) { text-align: right; }
+  .folha .corpo { display: flex; flex-direction: column; gap: 10px; } .folha .corpo > * { flex: none; min-width: 0; }
+
+  /* ---------- a comparação ---------- */
+  .cmp { display: grid; gap: 10px; }
+  .cmp input { font-variant-numeric: tabular-nums; min-width: 0; width: 100%; }
+  .bola-r { width: 18px; height: 18px; flex: none; border-radius: 50%; border: 2px solid var(--text-3); display: grid; place-items: center; }
+  [aria-checked="true"] .bola-r { border-color: var(--teal-soft); } [aria-checked="true"] .bola-r::after { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--teal-soft); }
+  .rad { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; font-weight: 700; font-size: 13.5px; line-height: 1.2; }
+  .rad:focus-visible, .mais:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; border-radius: 8px; }
+  .rad[aria-disabled="true"] { color: var(--text-3); cursor: default; }
+
+  /* resposta: verde = vale, amarelo = a pessoa escolheu a mais cara, cinza = falta dado */
+  .resp { display: flex; gap: 10px; padding: 11px 12px; border-radius: 14px; background: var(--surface-2); color: var(--text-2); transition: background-color .2s; }
+  .resp b { display: block; color: var(--text); font-size: 14.5px; line-height: 1.25; } .resp small { display: block; margin-top: 3px; font-size: 12.5px; }
+  .resp svg { margin-top: 1px; } .resp.ok { background: var(--ok-bg); } .resp.ok svg { color: var(--ok); } .resp.av { background: var(--warn-bg); } .resp.av svg { color: var(--warn); }
+
+  /* 1: lado a lado */
+  .lados { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .lado { display: flex; flex-direction: column; gap: 8px; padding: 6px 10px 10px; border: 1px solid var(--line); border-radius: 14px; min-width: 0; transition: border-color .2s, background-color .2s; }
+  .lado.sel { border-color: var(--teal-soft); background: var(--teal-bg); }
+  .lado .sai { margin-top: auto; padding-top: 4px; font-size: 12.5px; color: var(--text-2); } .lado .sai b { display: block; font-size: 18px; color: var(--text); font-variant-numeric: tabular-nums; }
+
+  /* 2: régua do preço de cada ponto */
+  .mais { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 8px; min-height: 44px; color: var(--teal-soft); font-weight: 700; cursor: pointer; }
+  .regua { padding: 4px 0 0; overflow-x: clip; } .regua p { margin: 0 0 30px; font-size: 13px; color: var(--text-2); } .regua p b { color: var(--text); font-size: 15px; font-variant-numeric: tabular-nums; }
+  .trilho { position: relative; display: grid; grid-template-columns: 1fr 1fr; height: 12px; } .trilho i { background: var(--ok); opacity: .55; border-radius: 6px 0 0 6px; } .trilho i + i { background: var(--warn); border-radius: 0 6px 6px 0; }
+  .trilho .pino { position: absolute; top: -8px; left: 0; width: 100%; pointer-events: none; transition: transform .3s var(--eo); }
+  .trilho .pino::before { content: ''; position: absolute; left: -2px; width: 4px; height: 28px; border-radius: 2px; background: var(--text); }
+  .trilho .pino span { position: absolute; bottom: 4px; translate: -50% 0; white-space: nowrap; font-size: 12px; font-weight: 700; }
+  .pontas { display: flex; justify-content: space-between; gap: 8px; margin-top: 12px; font-size: 12px; color: var(--text-2); }
+  .segs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .segs .rad { padding: 0 10px; border: 1px solid var(--line); border-radius: 12px; } .segs .rad[aria-checked="true"] { border-color: var(--teal-soft); background: var(--teal-bg); }
+
+  /* 3: lista de misturas */
+  .lst { border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+  .lst .l { display: grid; grid-template-columns: 26px minmax(0, 1fr) minmax(0, 1fr) 84px 32px; gap: 6px; align-items: center; padding: 8px 6px 8px 10px; transition: background-color .2s; }
+  .lst.pq .l { grid-template-columns: 26px minmax(0, 1fr) minmax(0, 1fr) 76px 32px; }
+  .lst .l + .l { border-top: 1px solid var(--line); } .lst .cab { padding-block: 6px; font-size: 12px; font-weight: 700; color: var(--text-3); }
+  .lst .l.sel { background: var(--teal-bg); } .lst .rad { justify-content: center; }
+  .lst input { height: 40px; padding: 0 8px; border: 1px solid transparent; border-radius: 10px; background: var(--surface-2); } .lst input.erro { border-color: var(--danger); }
+  .lst .so { padding-left: 8px; color: var(--text-3); font-size: 13px; }
+  .lst .c { text-align: right; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; } .lst .c small { display: block; font-size: 12px; color: var(--ok); }
+  .lst .x { all: unset; width: 32px; height: 40px; display: grid; place-items: center; color: var(--text-3); cursor: pointer; } .lst .x:hover { color: var(--text); } .lst .x:focus-visible { outline: 2px solid var(--orange); }
+  .campo input.erro { border-color: var(--danger); }
+
+  /* controles do rascunho */
+  .ctl { position: fixed; left: 16px; bottom: 16px; z-index: 60; display: flex; gap: 4px; padding: 4px; border-radius: 24px; background: #0B1B30; box-shadow: 0 8px 24px rgb(0 0 0 / .25); }
+  .ctl button { height: 36px; padding: 0 12px; border-radius: 99px; border: 0; background: none; font-weight: 700; font-size: 13px; cursor: pointer; color: #A9B8CC; white-space: nowrap; }
+  .ctl button[aria-pressed="true"] { background: #1C3352; color: #fff; } .ctl .v[aria-pressed="true"] { background: #FF8911; color: #1F1000; }
+  .ctl i { width: 1px; margin: 8px 4px; background: #213A5C; }
+  @media (max-width: 1100px) { .ctl { flex-wrap: wrap; max-width: calc(100vw - 440px); } }
+  @media (max-width: 760px) {
+    .tela { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr); padding-top: 88px; } .site-f { display: none; } .painel { height: 100%; border-left: 0; }
+    .ctl { left: 0; right: 0; top: 0; bottom: auto; max-width: none; border-radius: 0; justify-content: center; } .ctl .nm, .ctl i { display: none; }
+    .campo input, .lst input { font-size: 16px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .trilho .pino, .resp, .lado, .lst .l { transition: none; } }
+</style>
+</head>
+<body>
+<div class="tela">
+  <section class="site-f" aria-label="Site do programa (exemplo)" id="site"></section>
+  <aside class="painel" aria-label="Barra da pesquisa">
+    <div class="rolo" id="rolo"></div>
+    <section class="folha" id="folha" role="dialog" aria-labelledby="folha-t">
+      <div class="puxa"></div>
+      <header><div class="t"><b id="folha-t">Lançar voo</b><small>#231 · CNF → LIS · valores por pessoa</small></div><button type="button" class="ico" data-fechar aria-label="Fechar"><i data-lucide="x"></i></button></header>
+      <form class="corpo b-form form-op" id="form" autocomplete="off"></form>
+      <footer><button type="button" class="bt" data-fechar>Cancelar</button><button type="button" class="bt pri" data-lancar><i data-lucide="plus"></i>Lançar voo</button></footer>
+    </section>
+  </aside>
+</div>
+<nav class="ctl" id="ctl" aria-label="Controles do rascunho"></nav>
+
+<script src="../../sistema/public/shared/orc.js"></script>
+<script src="../../sistema/public/shared/opcao-form.js"></script>
+<script>
+const O = KVOrc, $ = (s) => document.querySelector(s), q = new URLSearchParams(location.search);
+const VERSOES = { 1: 'Lado a lado', 2: 'Preço do ponto', 3: 'Lista' };
+const EX = { // dois casos com respostas diferentes e o formulário em branco
+  mix: { cheio: '60.000', taxa: '52,00', mix: [['32.000', '380,00'], ['45.000', '240,00']] },
+  so: { cheio: '60.000', taxa: '52,00', mix: [['32.000', '460,00'], ['45.000', '260,00']] },
+  vazio: { cheio: '', taxa: '', mix: [['', '']] },
+};
+const VM = 15000, PAG = 2; // valor da milha da Azul (milionésimos de real), padrão fictício; 2 adultos
+const PODE = ['TudoAzul', 'Interline'];
+let ver = VERSOES[q.get('v')] ? q.get('v') : '1', quem = q.get('quem') === 'pesq' ? 'pesq' : 'dono', ex = EX[q.get('ex')] ? q.get('ex') : 'mix';
+let campos = { site: 'Interline', cia: 'TAP', sai: '21:10', chega: '10:35', depois: 1 }, st, lancados = [];
+const zerar = () => { st = structuredClone(EX[ex]); if (ver !== '3') st.mix.length = 1; st.escolha = null; st.aberto = ex !== 'vazio'; };
+zerar();
+const icones = () => lucide.createIcons({ attrs: { 'stroke-width': 2 } });
+const num = (t) => +String(t).replace(/\D/g, '') || 0, brl = O.fmt.brl, pts = O.fmt.pts, dono = () => quem === 'dono';
+
+// ---------- a conta (por pessoa, em centavos). A taxa é a mesma nos dois jeitos, então não muda quem ganha ----------
+function calcular(s) {
+  const cheio = num(s.cheio);
+  const ops = [{ i: 0, p: cheio, r: 0, ok: cheio > 0 }, ...s.mix.map(([a, b], k) => { const p = num(a), r = O.lerReais(b) || 0;
+    return { i: k + 1, p, r, ok: p > 0 && r > 0 && cheio > p, demais: cheio > 0 && p >= cheio }; })];
+  ops.forEach((o) => { o.custo = Math.round(o.p * VM / 1e4) + o.r; });
+  const validas = ops.filter((o) => o.ok), pronta = ops[0].ok && validas.length > 1;
+  const melhor = pronta ? validas.reduce((a, b) => (b.custo < a.custo ? b : a)) : ops[0]; // empate fica com só pontos
+  const escolhida = s.escolha != null && ops[s.escolha] && ops[s.escolha].ok ? ops[s.escolha] : melhor;
+  return { ops, pronta, melhor, escolhida };
+}
+// conferência rápida da conta
+console.assert(calcular({ ...EX.mix }).melhor.i === 1 && calcular({ ...EX.so }).melhor.i === 0
+  && calcular({ cheio: '60.000', mix: [['32.000', '420,00']] }).melhor.i === 0 && !calcular({ cheio: '30.000', mix: [['32.000', '10,00']] }).pronta, 'conta da comparação');
+
+const nome = (o) => (o.i ? `${pts(o.p)} pts + ${brl(o.r)}` : `só ${pts(o.p)} pts`);
+function resposta(c) {
+  const caixa = (cls, ic, t, s) => `<i data-lucide="${ic}"></i><span><b>${t}</b>${s ? `<small>${s}</small>` : ''}</span>|${cls}`;
+  if (c.ops.some((o) => o.demais)) return caixa('av', 'triangle-alert', 'Confira os pontos', 'Com dinheiro junto, tem que usar menos pontos que a opção só em pontos.');
+  if (!c.pronta) return caixa('', 'scale', 'Preencha os dois jeitos pra comparar', 'Sem o segundo, lança só em pontos, como hoje.');
+  const { melhor: m, escolhida: e } = c, rival = m.i ? c.ops[0] : c.ops.filter((o) => o.ok && o.i).reduce((a, b) => (b.custo < a.custo ? b : a)); // a mistura se compara sempre com só pontos
+  if (e !== m && e.custo > m.custo) return caixa('av', 'triangle-alert', 'Você escolheu a mais cara', `${dono() ? `Sai ${brl(e.custo - m.custo)} a mais por pessoa. ` : ''}A melhor é ${nome(m)}.`);
+  const dif = rival.custo - m.custo;
+  if (!dif) return caixa('ok', 'equal', 'Dá na mesma', 'Os dois custam igual.');
+  const t = m.i ? 'Compensa pontos + dinheiro' : 'Compensa só pontos';
+  if (dono()) return caixa('ok', 'circle-check', t, `Economiza ${brl(dif)} por pessoa, ${brl(dif * PAG)} nos ${PAG} adultos.`);
+  const x = m.i ? m : rival;
+  return caixa('ok', 'circle-check', t, m.i ? `Usa ${pts(c.ops[0].p - x.p)} pontos a menos por ${brl(x.r)}.` : `${brl(x.r)} é caro pra economizar ${pts(c.ops[0].p - x.p)} pontos.`);
+}
+
+// ---------- os três jeitos ----------
+const inp = (k, v, ph, rot, id = '') => `<input ${id ? `id="${id}"` : ''} data-c="${k}" inputmode="${/^(cheio|p)/.test(k) ? 'numeric' : 'decimal'}" value="${O.esc(v)}" placeholder="${ph}" ${rot ? `aria-label="${rot}"` : ''}>`;
+const campo = (id, rot, k, v, ph) => `<div class="campo"><label for="${id}">${rot}</label>${inp(k, v, ph, '', id)}</div>`;
+const rad = (i, txt, rot = '') => `<button type="button" class="rad" role="radio" data-esc="${i}" ${rot ? `aria-label="${rot}"` : ''}><span class="bola-r"></span>${txt}</button>`;
+const taxa = () => campo('c-taxa', 'Taxa <span class="opc">igual nos dois, pode pôr depois</span>', 'taxa', st.taxa, 'R$');
+const resp = '<div class="resp" id="resp" role="status"></div>';
+const HTML = {
+  1: () => `<div class="lados" role="radiogroup" aria-label="Qual jeito lançar">
+      <div class="lado" data-lado="0">${rad(0, 'Só pontos')}${campo('c-cheio', 'Pontos', 'cheio', st.cheio, '60.000')}<div class="sai" data-sai="0"></div></div>
+      <div class="lado" data-lado="1">${rad(1, 'Pontos + dinheiro')}${campo('c-p0', 'Pontos', 'p0', st.mix[0][0], '32.000')}${campo('c-r0', 'Dinheiro', 'r0', st.mix[0][1], 'R$')}<div class="sai" data-sai="1"></div></div>
+    </div>${resp}${taxa()}`,
+  2: () => `<div class="duas">${campo('c-cheio', 'Pontos', 'cheio', st.cheio, '60.000')}${campo('c-taxa', 'Taxa <span class="opc">pode pôr depois</span>', 'taxa', st.taxa, 'R$')}</div>
+    <button type="button" class="mais" data-abre aria-expanded="${st.aberto}"><i data-lucide="${st.aberto ? 'x' : 'scale'}"></i>${st.aberto ? 'Tirar a comparação' : 'Comparar com pontos + dinheiro'}</button>
+    ${st.aberto ? `<div class="duas">${campo('c-p0', 'Com dinheiro: pontos', 'p0', st.mix[0][0], '32.000')}${campo('c-r0', 'Com dinheiro: valor', 'r0', st.mix[0][1], 'R$')}</div>
+    <div class="regua" id="regua"></div>${resp}<div class="segs" role="radiogroup" aria-label="Qual jeito lançar">${rad(0, 'Lançar só pontos')}${rad(1, 'Lançar com dinheiro')}</div>` : ''}`,
+  3: () => `<div class="lst ${dono() ? '' : 'pq'}" role="radiogroup" aria-label="Qual jeito lançar"><div class="l cab"><span></span><span>Pontos</span><span>Dinheiro</span><span class="c">${dono() ? 'Sai por' : ''}</span><span></span></div>
+      <div class="l" data-lado="0">${rad(0, '', 'Lançar só pontos')}${inp('cheio', st.cheio, '60.000', 'Pontos, sem dinheiro')}<span class="so">só pontos</span><span class="c" data-sai="0"></span><span></span></div>
+      ${st.mix.map(([p, r], k) => `<div class="l" data-lado="${k + 1}">${rad(k + 1, '', `Lançar a mistura ${k + 1}`)}${inp(`p${k}`, p, '32.000', `Pontos da mistura ${k + 1}`)}${inp(`r${k}`, r, 'R$', `Dinheiro da mistura ${k + 1}`)}<span class="c" data-sai="${k + 1}"></span>
+        ${st.mix.length > 1 ? `<button type="button" class="x" data-tira="${k}" aria-label="Tirar a mistura ${k + 1}"><i data-lucide="x"></i></button>` : '<span></span>'}</div>`).join('')}</div>
+    ${st.mix.length < 5 ? '<button type="button" class="mais" data-poe><i data-lucide="plus"></i>Outra mistura de pontos + dinheiro</button>' : ''}${resp}${taxa()}`,
+};
+
+// só o que depende da conta; os campos ficam quietos pra não perder o cursor
+function atualizar() {
+  const c = calcular(st);
+  document.querySelectorAll('[data-esc][role="radio"]').forEach((b) => { const o = c.ops[+b.dataset.esc]; b.setAttribute('aria-checked', o === c.escolhida); b.setAttribute('aria-disabled', !o.ok); });
+  document.querySelectorAll('[data-lado]').forEach((l) => l.classList.toggle('sel', c.ops[+l.dataset.lado] === c.escolhida && c.escolhida.ok));
+  document.querySelectorAll('[data-sai]').forEach((el) => { const o = c.ops[+el.dataset.sai], best = c.pronta && o === c.melhor;
+    if (ver === '1') el.innerHTML = dono() ? `Sai por<b>${o.ok ? brl(o.custo) : '–'}</b>` : '';
+    else el.innerHTML = `${dono() ? (o.ok ? brl(o.custo) : '–') : ''}${best ? '<small>compensa</small>' : ''}`; });
+  document.querySelectorAll('[data-c^="p"]').forEach((el) => el.classList.toggle('erro', !!c.ops[+el.dataset.c.slice(1) + 1].demais));
+  const r = $('#resp'); if (r) { const [h, cls] = resposta(c).split('|'); r.className = `resp ${cls}`; r.innerHTML = h; }
+  const g = $('#regua'); if (g) {
+    const o = c.ops[1]; g.hidden = !c.pronta;
+    if (c.pronta) { const menos = c.ops[0].p - o.p, cada = o.r * 1e4 / menos; // milionésimos de real por ponto economizado
+      const pos = Math.max(4, Math.min(96, cada / VM * 50)), lado = Math.max(24, Math.min(76, pos)) - pos;
+      if (!g.firstChild) g.innerHTML = '<p></p><div class="trilho"><i></i><i></i><div class="pino"><span></span></div></div><div class="pontas"></div>';
+      g.querySelector('p').innerHTML = `Pagando ${brl(o.r)} você guarda ${pts(menos)} pontos. Cada ponto guardado custa <b>${O.fmt.milha(cada)}</b>.`;
+      g.querySelector('.pino').style.transform = `translateX(${pos}%)`; const s = g.querySelector('.pino span'); s.textContent = O.fmt.milha(cada); s.style.left = `${lado}%`;
+      g.querySelector('.pontas').innerHTML = `<span>Compensa pagar</span>${dono() ? `<span>nosso ponto: ${O.fmt.milha(VM)}</span>` : ''}<span>Melhor usar pontos</span>`; } }
+  icones();
+}
+
+function formulario(rolar) {
+  const t = { de: 'CNF', para: 'LIS', data: '2027-03-12' }, f = $('#form'), topo = f.scrollTop;
+  f.innerHTML = KVOpcao.html(t, campos);
+  if (PODE.includes(campos.site)) { // troca só a linha Milhas / Taxa do formulário de verdade
+    const linha = f.querySelector('#f-milhas').closest('.duas'), d = document.createElement('div');
+    d.className = 'cmp'; d.innerHTML = HTML[ver](); linha.replaceWith(d); atualizar();
+  }
+  icones();
+  const grupo = [...f.querySelectorAll('.form-grupo')].find((h) => /^Valor/.test(h.textContent));
+  f.scrollTop = rolar ? grupo.offsetTop - f.offsetTop - 12 : topo;
+}
+function lista() {
+  $('#rolo').innerHTML = `<div><h2>Marina Duarte</h2><div class="sub">#231 · CNF → LIS · 2 adultos</div></div>
+    ${lancados.map((v) => `<div class="voo"><b>${O.esc(v.h)}</b><b>${v.p}</b><span>${O.esc(v.site)} · ${O.esc(v.cia)}</span><span>${v.taxa}</span>${v.nota ? `<span style="grid-column:1/-1;text-align:left">${v.nota}</span>` : ''}</div>`).join('') || '<p class="sub">Nenhum voo neste trecho ainda.</p>'}
+    <button class="bt" data-abrir><i data-lucide="plus"></i>Lançar voo neste trecho</button>`; icones();
+}
+function site() {
+  const e = EX[ex === 'vazio' ? 'mix' : ex];
+  $('#site').innerHTML = `<h1>Site do programa (exemplo)</h1><div class="cx"><div class="v"><b>21:10 → 10:35 +1</b><span>CNF → LIS · TAP · por pessoa</span></div>
+    <div class="ln"><span>Só pontos</span><b>${e.cheio} pontos</b></div>${e.mix.map(([p, r]) => `<div class="ln"><span>Pontos + dinheiro</span><b>${p} pontos + R$ ${r}</b></div>`).join('')}<div class="ln"><span>Taxa de embarque</span><span>R$ ${e.taxa}</span></div></div>
+    <p>Aqui fica o site aberto na aba. A barra à direita é a extensão; na tela de pesquisa do sistema entra o mesmo formulário.</p>`;
+}
+function controles() {
+  const b = (g, k, n, on, cls = '') => `<button class="${cls}" data-ctl="${g}" data-val="${k}" aria-pressed="${on}">${n}</button>`;
+  $('#ctl').innerHTML = `${Object.entries(VERSOES).map(([k, n]) => b('v', k, `${k}<span class="nm"> · ${n}</span>`, k === ver, 'v')).join('')}<i></i>${b('quem', 'dono', 'Dono', dono())}${b('quem', 'pesq', 'Pesquisador', !dono())}<i></i>${b('ex', 'mix', 'Misturar', ex === 'mix')}${b('ex', 'so', 'Só pontos', ex === 'so')}${b('ex', 'vazio', 'Vazio', ex === 'vazio')}`;
+}
+const guardar = () => { const v = KVOpcao.ler($('#form')); Object.assign(campos, v); };
+
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
+  if (d.ctl) { guardar(); if (d.ctl === 'v') ver = d.val; else if (d.ctl === 'quem') quem = d.val; else ex = d.val;
+    if (d.ctl !== 'quem') zerar(); if (!PODE.includes(campos.site)) campos.site = 'Interline';
+    history.replaceState(null, '', `?v=${ver}&quem=${quem}&ex=${ex}`); controles(); site(); formulario(true); $('#folha').classList.add('on'); $('#folha').inert = false; }
+  else if (d.esc) { if (b.getAttribute('aria-disabled') !== 'true') { st.escolha = +d.esc; atualizar(); } }
+  else if (d.abre != null) { guardar(); st.aberto = !st.aberto; if (!st.aberto) { st.mix = [['', '']]; st.escolha = null; } formulario(); const i = $('#c-p0'); if (i) i.focus(); }
+  else if (d.poe != null) { guardar(); st.mix.push(['', '']); formulario(); $(`[data-c="p${st.mix.length - 1}"]`).focus(); }
+  else if (d.tira) { guardar(); st.mix.splice(+d.tira, 1); st.escolha = null; formulario(); }
+  else if (d.poeEsc != null) { guardar(); const s = KVOpcao.poeEsc(campos, d.poeEsc); formulario(); $(s).focus(); }
+  else if (d.tiraEsc) { guardar(); KVOpcao.tiraEsc(campos, d.tiraEsc); formulario(); }
+  else if (d.fechar != null) { $('#folha').classList.remove('on'); $('#folha').inert = true; }
+  else if (d.abrir != null) { $('#folha').classList.add('on'); $('#folha').inert = false; formulario(true); }
+  else if (d.lancar != null) lancar();
+});
+function lancar() {
+  guardar();
+  if (!PODE.includes(campos.site)) return; // os outros sites continuam como hoje; fora deste rascunho
+  const c = calcular(st), o = c.escolhida;
+  if (!o.ok) { const i = $('[data-c="cheio"]'); i.classList.add('erro'); i.focus(); return; }
+  const outra = c.pronta ? (o !== c.melhor ? c.melhor : o.i ? c.ops[0] : c.ops.filter((x) => x.ok && x.i).reduce((a, b) => (b.custo < a.custo ? b : a))) : null;
+  const tx = O.lerReais(st.taxa);
+  lancados.push({ h: `${campos.sai} → ${campos.chega}${+campos.depois ? ` +${campos.depois}` : ''}`, site: campos.site, cia: campos.cia, p: o.i ? `${pts(o.p)} pts + ${brl(o.r)}` : `${pts(o.p)} pts`,
+    taxa: tx || /^0/.test(st.taxa) ? `+ ${brl(tx || 0)} de taxa` : 'taxa a ver', nota: outra ? `Comparado com ${nome(outra)}` : '' });
+  lista(); $('#folha').classList.remove('on'); $('#folha').inert = true;
+}
+$('#form').addEventListener('submit', (e) => { e.preventDefault(); lancar(); });
+$('#form').addEventListener('input', (e) => {
+  const el = e.target, k = el.dataset.c; if (!k) return;
+  if (k === 'cheio' || k[0] === 'p') { const dig = el.value.slice(0, el.selectionStart).replace(/\D/g, '').length, n = num(el.value); el.value = n ? pts(n) : '';
+    let pos = 0; for (let i = 0; pos < el.value.length && i < dig; pos++) if (/\d/.test(el.value[pos])) i++; el.setSelectionRange(pos, pos); }
+  el.classList.remove('erro');
+  if (k === 'cheio' || k === 'taxa') st[k] = el.value; else st.mix[+k.slice(1)][k[0] === 'p' ? 0 : 1] = el.value;
+  if (k !== 'taxa') st.escolha = null; // mudou o número: volta a sugerir o melhor
+  atualizar();
+});
+$('#form').addEventListener('change', (e) => { if (e.target.id === 'f-site') { guardar(); formulario(true); } });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { $('#folha').classList.remove('on'); $('#folha').inert = true; } });
+controles(); site(); lista(); $('#folha').classList.add('on'); formulario(true);
+document.fonts.ready.then(() => formulario(true));
+</script>
+</body>
+</html>

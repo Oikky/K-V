@@ -49,7 +49,7 @@
 
   // ---------- dados ----------
   async function carregar() {
-    est = await KVApi.estado(); eu = est.eu; dono = eu.papel === 'dono' || eu.papel === 'admin';
+    est = await KVApi.estado(); eu = est.eu; dono = eu.papel === 'dono' || eu.papel === 'admin'; O.usarProgramas(est.programas);
     await carregarPonto().catch(() => { ponto = null; });
     // sem "pegar" (2026-11-19): todo mundo vê tudo que ainda está na pesquisa (novos e em pesquisa)
     lista = (await KVApi.orcamentos()).filter((o) => ['novo', 'pesquisa'].includes(o.etapa));
@@ -91,9 +91,9 @@
       if (k === 'malaMao' && f[k] == null) v = '1';
       if (k === 'cia' && v === f.site) v = '';
       return v;
-    }), (f.escalasOnde || []).filter(([l, tm]) => String(l).trim() || String(tm).trim())]);
+    }), (f.escalasOnde || []).filter(([l, tm]) => String(l).trim() || String(tm).trim()), KVOpcao.assinaMix(f)]);
   }
-  const temConteudo = (f) => ['sai', 'chega', 'cia', 'voo', 'duracao', 'milhas', 'taxa', 'preco', 'milhasMala', 'destaque', 'obs', 'p0.sai', 'p0.chega', 'p1.sai', 'p1.chega'].some((k) => String(f[k] || '').trim())
+  const temConteudo = (f) => ['sai', 'chega', 'cia', 'voo', 'duracao', 'milhas', 'taxa', 'preco', 'milhasMala', 'destaque', 'obs', 'p0.sai', 'p0.chega', 'p1.sai', 'p1.chega', 'mix0.p', 'mix0.r'].some((k) => String(f[k] || '').trim())
     || (f.escalasOnde || []).some(([l, tm]) => String(l).trim() || String(tm).trim());
   // tem coisa no formulário que ainda não foi salva? (opção nova com algo preenchido, ou edição com algo alterado)
   const sujo = () => !!form && (editando ? assinatura(form) !== editBase : temConteudo(form));
@@ -225,11 +225,11 @@
   const nota = () => { const n = [orc.pedido, orc.observacao].filter(Boolean).join(' · '); return n ? `<details class="b-nota"><summary>${icone('message-square-text')}<span>${esc(n)}</span></summary></details>` : ''; };
   const trechosA = () => (orc.trechos.length > 1 ? `<div class="trs" role="tablist" aria-label="Trechos"><span class="ind" data-ind></span>${orc.trechos.map((x, i) => { const n = opsDo(i).length;
     return `<button type="button" class="tr" role="tab" aria-selected="${i === trecho}" data-trecho="${i}"><b>${esc(x.de)} → ${esc(x.para)}</b><small>${n ? `<span class="ok">${n} ${n > 1 ? 'voos' : 'voo'}</span>` : 'sem voo'}${O.roteiros(orc).length > 1 ? ` · ${O.letra(x.roteiro || 0)}` : ''}</small></button>`; }).join('')}</div>` : '');
-  const valor = (x) => (x.milhas ? `${O.fmt.pts(x.milhas)} mi<small>+ ${O.taxaTxt(x.taxa)}</small>` : x.inclusa_em ? 'Incluída<small>no valor da ida</small>' : `${O.fmt.brl(x.preco)}<small>${x.site === 'Consolidadora' ? 'consolidadora, todos' : 'dinheiro'}</small>`);
+  const valor = (x) => (x.milhas ? `${O.fmt.pts(x.milhas)} mi${x.dinheiro ? `<small>+ ${O.fmt.brl(x.dinheiro)}</small>` : ''}<small>+ ${O.taxaTxt(x.taxa)}${x.dinheiro && x.taxa != null ? ' de taxa' : ''}</small>` : x.inclusa_em ? 'Incluída<small>no valor da ida</small>' : `${O.fmt.brl(x.preco)}<small>${x.site === 'Consolidadora' ? 'consolidadora, todos' : 'dinheiro'}</small>`);
   function vooHtml(x) {
     const on = vooAberto === x.id, malas = x.bagagem ? `${x.bagagem} mala${x.bagagem > 1 ? 's' : ''}` : 'sem mala';
     const linhas = [['Dia', `${O.diaCurto(x.data)} ${O.dataCurta(x.data)}`], ['Voo', [x.voo, x.cia].filter(Boolean).map(esc).join(' · ') || '—'], ['Horário', `${esc(x.sai)} → ${esc(x.chega)}`], ['Tempo', esc(x.duracao || '—')],
-      ['Escalas e malas', `${x.escalas ? `${x.escalas} escala${x.escalas > 1 ? 's' : ''}` : 'direto'} · ${malas}`], ...(x.consolidadora ? [['Consolidadora', esc(x.consolidadora)]] : []), O.doGrupo(x) ? ['Valor', x.inclusa_em ? 'incluída no valor da ida' : `${O.fmt.brl(x.preco)} de todos os passageiros`] : ['Por pessoa', x.milhas ? `${O.fmt.pts(x.milhas)} milhas + ${O.taxaTxt(x.taxa)}` : O.fmt.brl(x.preco)]];
+      ['Escalas e malas', `${x.escalas ? `${x.escalas} escala${x.escalas > 1 ? 's' : ''}` : 'direto'} · ${malas}`], ...(x.consolidadora ? [['Consolidadora', esc(x.consolidadora)]] : []), O.doGrupo(x) ? ['Valor', x.inclusa_em ? 'incluída no valor da ida' : `${O.fmt.brl(x.preco)} de todos os passageiros`] : ['Por pessoa', x.milhas ? `${O.fmt.pts(x.milhas)} milhas + ${O.extraTxt(x)}` : O.fmt.brl(x.preco)], ...(x.misturas ? [['Comparado com', O.comparadoTxt(x)]] : [])];
     const acoes = apagando === x.id
       ? `<span class="pergunta">Apagar este voo?</span><button type="button" class="bt perigo" data-apagar-sim="${x.id}">${icone('trash-2')}Apagar</button><button type="button" class="bt" data-apagar-nao>Não</button>`
       : `<button type="button" class="bt" data-editar="${x.id}">${icone('pencil')}Editar</button><button type="button" class="bt" data-dup="${x.id}">${icone('copy')}Repetir</button><button type="button" class="bt perigo fim" data-apagar="${x.id}" aria-label="Apagar">${icone('trash-2')}</button>`;

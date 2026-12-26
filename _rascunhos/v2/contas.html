@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="pt-BR" data-theme="escuro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Contas · K&amp;V (rascunho)</title>
+<!-- RASCUNHO: Contas, uma linha por pessoa (lista 1, do Coda, com o CPF em barra) e a busca que entende frases (busca-contas.js). Nomes e saldos inventados. -->
+<link rel="stylesheet" href="../../sistema/public/shared/base.css">
+<script src="https://cdn.jsdelivr.net/npm/lucide@0.469.0/dist/umd/lucide.min.js"></script>
+<style>
+  :root { --eo: cubic-bezier(0.23, 1, 0.32, 1); }
+  .topo { margin-bottom: 18px; }
+  .resultado { display: flex; align-items: center; gap: 12px; min-height: 30px; margin: 10px 0; font-size: 14px; color: var(--text-2); flex-wrap: wrap; }
+  .resultado b { color: var(--text); }
+  .limpa { border: 0; background: none; padding: 4px 0; cursor: pointer; color: var(--orange); font-weight: 700; font-size: 14px; }
+
+  /* ---------- busca ---------- */
+  .esperta { position: relative; max-width: 860px; }
+  .caixa { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 52px; padding: 7px 14px; border-radius: 26px; border: 1px solid var(--line); background: var(--surface-1); cursor: text; }
+  .caixa:focus-within { border-color: var(--orange); } .caixa > svg { width: 19px; color: var(--text-3); flex: none; margin-right: 4px; }
+  .caixa input { flex: 1 1 170px; min-width: 0; height: 36px; border: 0; outline: 0; background: none; font-size: 16px; } .caixa input::placeholder { color: var(--text-3); }
+  .ficha { display: inline-flex; flex-wrap: wrap; align-items: center; min-height: 36px; padding: 0 5px 0 13px; border-radius: 18px; background: var(--orange-soft); border: 1px solid var(--orange); font-weight: 700; font-size: 14px; }
+  .ficha span { display: inline-flex; align-items: center; gap: 3px; min-height: 34px; } .ficha span + span { margin-left: 4px; padding-left: 9px; border-left: 1px solid var(--line); }
+  .ficha button { display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; } .ficha button:hover { background: var(--surface-3); } .ficha svg { width: 14px; }
+  .ou { padding: 0 3px; font-weight: 700; font-size: 14px; color: var(--text-2); }
+  .sug { position: absolute; z-index: 40; top: calc(100% + 6px); left: 0; right: 0; margin: 0; padding: 8px; list-style: none; border-radius: 20px; border: 1px solid var(--line); background: var(--surface-1); box-shadow: var(--shadow-pop); max-height: min(400px, 55dvh); overflow: auto; }
+  .sug[hidden] { display: none; }
+  .sug li { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; cursor: pointer; font-weight: 600; } .sug li[aria-selected="true"] { background: var(--surface-3); }
+  .sug li::first-letter { text-transform: uppercase; } .sug li small { margin-left: auto; color: var(--text-3); font-size: 13px; white-space: nowrap; }
+  .sug .aviso { cursor: default; color: var(--warn); font-size: 14px; }
+
+  /* ---------- tabela: larguras fixas, a grade não muda com o filtro ---------- */
+  .tabela-wrap { max-height: calc(100dvh - 218px); overflow: auto; overscroll-behavior-x: contain; }
+  table { border-collapse: separate; border-spacing: 0; table-layout: fixed; min-width: 1180px; }
+  .c-nome { width: 104px; } .c-saldo { width: 84px; } .c-cpf { width: 116px; }
+  thead { position: sticky; top: 0; z-index: 3; } thead th { background: var(--surface-1); padding: 9px 10px; } thead tr:last-child th { border-bottom: 1px solid var(--line); }
+  thead .g { padding-top: 13px; padding-bottom: 0; font-size: 14px; color: var(--text); }
+  td { padding: 7px 10px; height: 46px; } tbody tr:first-child td { border-top: 0; }
+  th:first-child, td:first-child { position: sticky; left: 0; z-index: 2; background: var(--surface-1); }
+  .ini { border-left: 1px solid var(--surface-3); }
+  tbody tr:hover td { background: var(--surface-2); }
+  th.ord { padding: 0; }
+  th.ord button { all: unset; box-sizing: border-box; width: 100%; display: inline-flex; align-items: center; gap: 4px; padding: 9px 10px; cursor: pointer; white-space: nowrap; }
+  th.dir button { justify-content: flex-end; } th.ord button:hover { color: var(--text); } th.ord button:focus-visible { outline: 2px solid var(--orange); outline-offset: -2px; border-radius: 8px; }
+  th.ativa button { color: var(--orange); } th .seta { width: 13px; height: 13px; } th .prio { font-size: 12px; }
+  .abre-conta { all: unset; cursor: pointer; } .abre-conta:hover { color: var(--orange); } .abre-conta:focus-visible { outline: 2px solid var(--orange); outline-offset: 3px; border-radius: 4px; }
+  .zero { color: var(--text-3); font-weight: 500; } .nao-tem { text-align: center; color: var(--text-3); font-size: 13.5px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 4px; } .chips .chip { height: 22px; padding: 0 7px; font-size: 12px; }
+  .vg { display: flex; align-items: center; gap: 8px; } .vg span:first-child { width: 38px; text-align: right; } .vg .barra { flex: 1; min-width: 0; }
+  .cpf { font-weight: 600; color: var(--text-2); } .cpf.warn { color: var(--warn); } .cpf.danger { color: var(--danger); }
+  /* com filtro: a conta que bate ganha fundo no bloco inteiro; as outras só perdem o negrito */
+  .filtrada td.bate, .filtrada tr:hover td.bate { background: var(--teal-bg); }
+  .filtrada td:not(.bate) .abre-conta b { font-weight: 500; color: var(--text-2); }
+  .vazio { padding: 44px 20px; text-align: center; color: var(--text-2); }
+  .toast { position: fixed; left: 50%; bottom: 30px; translate: -50% 0; z-index: 95; padding: 11px 18px; border-radius: 99px; background: var(--text); color: var(--bg); font-weight: 700; font-size: 14px; white-space: nowrap; }
+
+  @media (max-width: 760px) {
+    .shell { grid-template-columns: 1fr; } .rail { display: none; } .area { padding: 18px 14px 40px; }
+    .topo .acoes { margin-left: 0; }
+    .tabela-wrap { max-height: calc(100dvh - 130px); } .c-nome { width: 96px; }
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <nav class="rail" aria-label="Menu">
+    <div class="marca">K<b>&amp;</b>V</div>
+    <a href="#" aria-label="Painel"><i data-lucide="layout-dashboard"></i><span class="dica">Painel</span></a>
+    <a href="#" aria-label="Orçamentos"><i data-lucide="plane"></i><span class="dica">Orçamentos</span></a>
+    <a href="#" aria-label="Recibos"><i data-lucide="receipt-text"></i><span class="dica">Recibos</span></a>
+    <a href="#" aria-label="Contas de pontos" aria-current="page"><i data-lucide="wallet"></i><span class="dica">Contas de pontos</span></a>
+    <a href="#" aria-label="Clientes"><i data-lucide="users"></i><span class="dica">Clientes</span></a>
+  </nav>
+  <main class="area">
+    <div class="topo"><h1>Contas de pontos</h1>
+      <div class="acoes"><button class="btn"><i data-lucide="plus"></i>Entrada</button><button class="btn primario"><i data-lucide="wallet"></i>Nova conta</button></div></div>
+    <div id="filtro"></div>
+    <div class="resultado" id="resultado" aria-live="polite"></div>
+    <div id="lista"></div>
+  </main>
+</div>
+
+<script src="../../sistema/public/shared/busca-contas.js"></script>
+<script>
+const $ = (s, r = document) => r.querySelector(s);
+const icones = () => lucide.createIcons();
+const pts = (n) => n.toLocaleString('pt-BR');
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const PROGS = [['smiles', 'Smiles', 25], ['latam', 'Latam', 25], ['azul', 'TudoAzul', 5], ['livelo', 'Livelo', 0]].map(([id, nome, limite]) => ({ id, nome, limite }));
+const P = Object.fromEntries(PROGS.map((p) => [p.id, p]));
+
+// ---------- dados inventados (sempre os mesmos) ----------
+let semente = 7; const rnd = () => (semente = (semente * 16807) % 2147483647) / 2147483647;
+const NOMES = 'Abel,Aurora,Benício,Bianca,Caetano,Celina,Dalva,Davi,Elisa,Enzo,Fabiana,Flora,Gael,Glória,Heitor,Iara,Ícaro,Janaína,Kátia,Laís,Lorenzo,Maitê,Murilo,Nádia,Olavo,Pérola,Quitéria,Raul,Selma,Tadeu,Úrsula,Valter,Yasmin,Zélia'.split(',');
+const PESSOAS = NOMES.map((nome, id) => {
+  const grande = rnd() < .3, contas = {};
+  PROGS.forEach((p) => {
+    if (rnd() < (p.id === 'latam' ? .5 : .12)) return; // não tem conta neste programa
+    const r = rnd(), saldo = r < .22 ? 0 : grande ? Math.round(rnd() * 240000) + 4000 : Math.round(rnd() * 14000);
+    const s = rnd(), c = { prog: p.id, saldo, clube: grande && rnd() < .55 ? [1000, 2000, 5000, 10000][id % 4] : 0, marca: s < .05 ? 'senha' : s < .09 ? 'suspensa' : '', usados: 0, limite: p.limite, vence: null };
+    if (p.id === 'azul') { const n = id % 5 === 0 ? 1 + id % 3 : 0; c.cat = ['Básico', 'Topázio', 'Safira', 'Diamante'][n]; c.limite = 5 + n; }
+    if (p.limite) c.usados = Math.min(c.limite, Math.round(rnd() * c.limite * (grande ? 1.15 : .3)));
+    if (saldo > 2000 && rnd() < .13) c.vence = { pontos: Math.round(saldo * .4), dias: 5 + Math.round(rnd() * 50) };
+    contas[p.id] = c;
+  });
+  return { id, nome, contas, total: Object.values(contas).reduce((t, c) => t + c.saldo, 0) };
+});
+
+// ---------- estado ----------
+let filtro = KVBusca.novo(), ord = [];
+const valor = (p, col) => { if (col === 'nome') return p.nome; const cpf = col.startsWith('cpf-'), c = p.contas[col.replace('cpf-', '')]; return !c ? -1 : cpf ? c.usados / c.limite : c.saldo; };
+// sem ordem escolhida: quem tem mais pontos no programa filtrado; senão, nome A–Z
+const ordemAtual = () => { if (ord.length) return ord; const g = KVBusca.progs(filtro); return g.length ? [{ col: g[0], dir: -1 }] : [{ col: 'nome', dir: 1 }]; };
+function visiveis() {
+  const o = ordemAtual();
+  return PESSOAS.filter((p) => KVBusca.passa(p, filtro))
+    .sort((a, b) => { for (const { col, dir } of o) { const x = valor(a, col), y = valor(b, col), d = (col === 'nome' ? x.localeCompare(y, 'pt-BR') : x - y) * dir; if (d) return d; } return a.nome.localeCompare(b.nome, 'pt-BR'); });
+}
+// cada coluna clicada entra na fila: 1º clique ordena, 2º inverte, 3º tira (igual à tabela de hoje)
+function clicaColuna(col) { const i = ord.findIndex((o) => o.col === col), ini = col === 'nome' ? 1 : -1; if (i < 0) ord.push({ col, dir: ini }); else if (ord[i].dir === ini) ord[i].dir = -ini; else ord.splice(i, 1); pintarLista(); }
+
+// ---------- tabela ----------
+const clsVaga = (c) => { const l = c.limite - c.usados; return l === 0 ? 'danger' : l <= 2 ? 'warn' : ''; };
+const chips = (c) => [c.marca === 'suspensa' && '<span class="chip danger">Suspensa</span>', c.marca === 'senha' && '<span class="chip warn">Senha</span>', c.vence && `<span class="chip warn" title="${pts(c.vence.pontos)} pontos vencem em ${c.vence.dias} dias">Vence ${c.vence.dias}d</span>`, c.clube && `<span class="chip ok" title="${pts(c.clube)} pontos por mês">Clube</span>`].filter(Boolean).join('');
+const th = (col, rot, cls = '') => { const at = ordemAtual(), i = at.findIndex((o) => o.col === col), o = at[i];
+  return `<th class="ord ${cls} ${o ? 'ativa' : ''}" ${i === 0 ? `aria-sort="${o.dir > 0 ? 'ascending' : 'descending'}"` : ''}><button data-col="${col}">${rot}${o ? `<i class="seta" data-lucide="arrow-${o.dir > 0 ? 'up' : 'down'}"></i>${at.length > 1 ? `<span class="prio">${i + 1}</span>` : ''}` : ''}</button></th>`; };
+function bloco(p, g) {
+  const c = p.contas[g.id]; if (!c) return `<td class="ini nao-tem" colspan="${g.limite ? 3 : 2}">não tem</td>`;
+  const b = !KVBusca.vazio(filtro) && KVBusca.contaBate(p, c, filtro) ? 'bate' : '';
+  return `<td class="dir num ini ${b}"><button class="abre-conta" data-conta="${g.nome} de ${p.nome}"><b class="${c.saldo ? '' : 'zero'}">${pts(c.saldo)}</b></button></td><td class="${b}"><span class="chips">${chips(c)}</span></td>
+    ${g.limite ? `<td class="${b}"><span class="vg"><span class="cpf num ${clsVaga(c)}">${c.usados}/${c.limite}</span><span class="barra ${clsVaga(c)}"><i style="width:${c.usados / c.limite * 100}%"></i></span></span></td>` : ''}`;
+}
+function pintarLista() {
+  const ps = visiveis(), f = !KVBusca.vazio(filtro);
+  const soma = KVBusca.progs(filtro).map((id) => `<b class="num">${pts(ps.reduce((t, p) => t + (p.contas[id] ? p.contas[id].saldo : 0), 0))}</b> na ${P[id].nome}`).join(' · ');
+  $('#resultado').innerHTML = `<span><b>${ps.length}</b> ${ps.length === 1 ? 'pessoa' : 'pessoas'}${f ? ` de ${PESSOAS.length}` : ''}${soma ? ' · ' + soma : ''}</span>${f ? '<button class="limpa" data-limpa>Limpar filtro</button>' : ''}`;
+  // se todas as contas da tela batem (ex.: "sem clube"), pintar tudo não destaca nada
+  const destaca = f && ps.some((p) => Object.values(p.contas).some((c) => !KVBusca.contaBate(p, c, filtro)));
+  const w = $('.tabela-wrap'), x = w ? w.scrollLeft : 0;
+  $('#lista').innerHTML = !ps.length ? '<div class="vazio">Ninguém bate com esse filtro. Tire uma das condições.</div>' : `<div class="tabela-wrap" tabindex="0" aria-label="Contas por pessoa"><table class="${destaca ? 'filtrada' : ''}">
+    <colgroup><col class="c-nome">${PROGS.map((p) => `<col class="c-saldo"><col>${p.limite ? '<col class="c-cpf">' : ''}`).join('')}</colgroup>
+    <thead><tr><th></th>${PROGS.map((p) => `<th class="g ini" colspan="${p.limite ? 3 : 2}"><span class="prog" data-p="${p.id}">${p.nome}</span></th>`).join('')}</tr>
+    <tr>${th('nome', 'Nome')}${PROGS.map((p) => th(p.id, 'Saldo', 'dir ini') + '<th>Situação</th>' + (p.limite ? th('cpf-' + p.id, 'CPFs') : '')).join('')}</tr></thead>
+    <tbody>${ps.map((p) => `<tr><td><b>${p.nome}</b></td>${PROGS.map((g) => bloco(p, g)).join('')}</tr>`).join('')}</tbody></table></div>`;
+  if ($('.tabela-wrap')) $('.tabela-wrap').scrollLeft = x;
+  icones();
+}
+
+// ---------- busca ----------
+$('#filtro').innerHTML = `<div class="esperta"><div class="caixa"><i data-lucide="search"></i><span style="display:contents" data-fichas></span><input role="combobox" aria-expanded="false" aria-controls="sug" aria-autocomplete="list" autocomplete="off" aria-label="Buscar pessoa ou filtrar"></div><ul class="sug" id="sug" role="listbox" hidden></ul></div>`;
+const inp = $('.caixa input'), ul = $('.sug'); let itens = [], sel = 0, tiras = [];
+const maiuscula = (t) => t[0].toUpperCase() + t.slice(1);
+function pintarFichas() {
+  const fs = KVBusca.fichas(filtro); tiras = [];
+  $('[data-fichas]').innerHTML = fs.map((x) => x.ou ? '<span class="ou">ou</span>' : `<span class="ficha">${x.partes.map((p, i) => { tiras.push(p.tira); return `<span>${esc(i ? p.t : maiuscula(p.t))}<button data-tira="${tiras.length - 1}" aria-label="Tirar ${esc(p.t)}"><i data-lucide="x"></i></button></span>`; }).join('')}</span>`).join('');
+  inp.placeholder = fs.length ? 'Somar outro filtro' : innerWidth < 760 ? 'Nome ou “sem clube”' : 'Nome, ou algo como “smiles 50 mil sem clube”'; icones();
+}
+function sugerir() {
+  const txt = inp.value.trim(), nomes = PESSOAS.map((p) => p.nome), e = KVBusca.entende(txt, nomes);
+  const item = (x) => { const f = KVBusca.soma(filtro, x); return { t: KVBusca.emTexto(KVBusca.soma(KVBusca.novo(), { ...x, comOu: false })), f, n: PESSOAS.filter((p) => KVBusca.passa(p, f)).length }; };
+  itens = [...(e.achou && !e.sobra.length ? [item(e)] : []), ...KVBusca.completa(txt, nomes).map((c) => item(KVBusca.entende(c, nomes)))];
+  itens = itens.filter((x, i) => itens.findIndex((y) => y.t === x.t) === i);
+  if (!itens.length) { if (e.achou) itens.push(item(e)); itens.push({ aviso: `Não entendi “${e.sobra.join(' ') || txt}”.${e.achou ? '' : ' Tente um nome, “latam até 30 mil” ou “sem vaga”.'}` }); }
+  sel = 0; mostra(true);
+}
+function mostra(ab) {
+  ul.hidden = !ab; inp.setAttribute('aria-expanded', ab); if (!ab) return inp.removeAttribute('aria-activedescendant');
+  ul.innerHTML = itens.map((i, n) => i.aviso ? `<li class="aviso" role="option" aria-disabled="true">${esc(i.aviso)}</li>` : `<li role="option" id="s${n}" data-i="${n}" aria-selected="${n === sel}"><span>${esc(maiuscula(i.t))}</span><small>${i.n} ${i.n === 1 ? 'pessoa' : 'pessoas'}</small></li>`).join('');
+  inp.setAttribute('aria-activedescendant', 's' + sel);
+}
+const aplica = () => { pintarFichas(); pintarLista(); };
+function usar(i) { if (!i || !i.f) return; filtro = i.f; inp.value = ''; aplica(); mostra(false); }
+function tirar(fn) { fn(); filtro = KVBusca.soma(filtro, { alts: [KVBusca.novo()[0]] }); aplica(); }
+inp.oninput = sugerir; inp.onclick = sugerir; inp.onblur = () => mostra(false);
+inp.onkeydown = (e) => {
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (ul.hidden) return sugerir(); sel = (sel + (e.key === 'ArrowDown' ? 1 : -1) + itens.length) % itens.length; mostra(true); $('#s' + sel)?.scrollIntoView({ block: 'nearest' }); }
+  else if (e.key === 'Enter' && !ul.hidden) usar(itens[sel]); else if (e.key === 'Escape') mostra(false);
+  else if (e.key === 'Backspace' && !inp.value && tiras.length) { tirar(tiras[tiras.length - 1]); sugerir(); }
+};
+ul.onpointerdown = (e) => e.preventDefault(); ul.onclick = (e) => { const li = e.target.closest('[data-i]'); if (li) usar(itens[li.dataset.i]); };
+$('.caixa').onclick = (e) => { const b = e.target.closest('[data-tira]'); if (b) tirar(tiras[b.dataset.tira]); else if (e.target !== inp) { inp.focus(); sugerir(); } };
+
+let some;
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.col) clicaColuna(b.dataset.col);
+  else if (b.dataset.conta) { $('.toast')?.remove(); document.body.insertAdjacentHTML('beforeend', `<div class="toast" role="status">Aqui abre a conta ${b.dataset.conta}</div>`); clearTimeout(some); some = setTimeout(() => $('.toast')?.remove(), 1800); }
+  else if (b.hasAttribute('data-limpa')) { filtro = KVBusca.novo(); aplica(); }
+});
+aplica();
+</script>
+</body>
+</html>

@@ -37,7 +37,7 @@ acao('emi.registrar', ['dono'], async (ctx, d) => {
   if (ja) throw new Recusa(`Esse voo já foi emitido (${ja.localizador})`, 409);
   const pax = (await db.prepare('SELECT pessoa_id FROM orcamento_passageiros WHERE orcamento_id = ? ORDER BY ordem').bind(o.id).all()).results.map((p) => p.pessoa_id);
   const obs = String(d.obs || '').trim().slice(0, OBS_MAX);
-  // o que foi pago no cartão da K&V (taxa, ou a passagem em dinheiro)
+  // o que foi pago no cartão da K&V (taxa e a parte em dinheiro, ou a passagem em dinheiro)
   const cartao = await cartaoValido(db, d.cartao);
   const pago = cartao != null ? (d.pago ?? 0) : 0;
   if (!inteiro(pago, 0, 100_000_000)) throw new Recusa('Valor pago no cartão inválido');

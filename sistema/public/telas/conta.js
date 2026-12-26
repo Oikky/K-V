@@ -321,7 +321,8 @@ KVTelas['conta'] = function () {
     const movs = [...c.movimentos].reverse();
     app.innerHTML = `<a class="voltar" href="contas.html"><i data-lucide="arrow-left"></i>Contas de pontos</a>
       <div class="topo"><div><h1>${esc(c.titular)}</h1><div class="muted"><span class="prog" data-p="${c.programaId}">${p.nome}</span>${c.categoria ? ` · categoria ${c.categoria}` : ''}${c.clube ? ` · clube de ${fmt.pts(c.clube)}/mês` : ''}</div>${c.obs ? `<div class="muted" style="margin-top:4px">${esc(c.obs)}</div>` : ''}</div>
-      <div class="acoes"><select class="trocar" aria-label="Ver outra conta" onchange="KVRota.ir('?id='+this.value)">
+      <div class="acoes"><label class="sel-pilula solta situacao ${c.marca ? KV.marcas[c.marca].cor : ''}"><span class="escondido">Situação da conta</span><select id="marca" data-combo="nao"><option value="">Conta normal</option>${Object.entries(KV.marcas).map(([v, m]) => `<option value="${v}" ${v === c.marca ? 'selected' : ''}>${m.nome}</option>`).join('')}</select></label>
+        <select class="trocar" aria-label="Ver outra conta" onchange="KVRota.ir('?id='+this.value)">
         ${KV.contas().map((x) => `<option value="${x.id}" ${x.id === c.id ? 'selected' : ''}>${esc(x.titular)} · ${KV.programa(x.programaId).nome}</option>`).join('')}</select>
         <a class="btn" href="saida.html?conta=${c.id}"><i data-lucide="minus"></i>Saída</a><a class="btn primario" href="entrada.html?conta=${c.id}"><i data-lucide="plus"></i>Entrada</a></div></div>
       <div class="extrato">
@@ -339,6 +340,12 @@ KVTelas['conta'] = function () {
             <dt>Custo real desta conta</dt><dd class="num">${custo ? fmt.milha(custo) : '—'}</dd></dl></div>
         </aside></div>`;
 
+    app.querySelector('#marca').onchange = async (e) => {
+      const antes = c.marca, marcar = async (marca) => { await KVApi.acao('conta.marcar', { id: c.id, marca }); await recarregar(); desenhar(); };
+      e.target.disabled = true;
+      try { await marcar(e.target.value || null); KVShell.aviso(c.marca ? `Conta marcada: ${KV.marcas[c.marca].nome}` : 'Conta marcada como normal', { desfazer: () => marcar(antes) }); }
+      catch (err) { desenhar(); KVShell.aviso(err.message, { erro: true }); }
+    };
     const abrir = app.querySelector('#abrir');
     if (abrir) abrir.onclick = () => { mensagem = ''; KVShell.irPara({ ben: 'lista' }); sincronizar(); };
     const todo = app.querySelector('#todo');

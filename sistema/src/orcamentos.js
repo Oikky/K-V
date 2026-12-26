@@ -91,7 +91,7 @@ export async function abrirOrcamento(env, usuario, id) {
     todos(db, 'SELECT de, para, data, janela, outras_datas, roteiro FROM trechos WHERE orcamento_id = ? ORDER BY ordem', id),
     todos(db, 'SELECT ordem, texto, feito FROM conferencia WHERE orcamento_id = ? ORDER BY ordem', id),
     todos(db, `SELECT id, trecho, site, data, sai, chega, cia, voo, escalas, bagagem, milhas, taxa, preco, link, obs, criada_por,
-                      de, para, duracao, escalas_onde, milhas_mala, mala_mao, destaque, cabine, consolidadora, inclusa_em
+                      de, para, duracao, escalas_onde, milhas_mala, mala_mao, destaque, cabine, consolidadora, inclusa_em, dinheiro, misturas
                FROM opcoes WHERE orcamento_id = ? ORDER BY id`, id),
   ]);
   const base = {
@@ -103,7 +103,7 @@ export async function abrirOrcamento(env, usuario, id) {
     origem: o.origem, textoOriginal: o.texto_original, audio: !!o.audio, criadoEm: o.criado_em,
     trechos: trechos.map((t) => ({ de: t.de, para: t.para, data: t.data, janela: !!t.janela, outrasDatas: JSON.parse(t.outras_datas || '[]'), roteiro: t.roteiro })),
     conferencia: conferencia.map((c) => ({ ...c, feito: !!c.feito })),
-    opcoes: opcoes.map((p) => ({ ...p, escalasOnde: p.escalas_onde ? JSON.parse(p.escalas_onde) : null, escalas_onde: undefined })),
+    opcoes: opcoes.map((p) => ({ ...p, escalasOnde: p.escalas_onde ? JSON.parse(p.escalas_onde) : null, escalas_onde: undefined, misturas: p.misturas ? JSON.parse(p.misturas) : null })),
   };
   if (!dono) {
     if (o.responsavel !== usuario.email || !['pesquisado', 'enviado'].includes(o.etapa) || !(await pesquisaCria(db))) return base;
