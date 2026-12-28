@@ -27,18 +27,18 @@
   }
 
   // destaque "Taxa total ida e volta": a taxa é da viagem toda (Azul, Interline só mostram no fim), sai numa linha separada
-  const taxaJunta = (op) => op.taxa && /taxa total ida e volta/i.test(op.destaque || '');
+  const RE_JUNTA = /taxa total ida e volta/i, taxaJunta = (op) => O.taxaDe(op) && RE_JUNTA.test(op.destaque || '');
 
   function opcao(o, op, comValor) {
     const t = o.trechos[op.trecho], prog = O.site(op.site).programa;
-    const vm = prog ? O.valorMilhaPadrao(prog) : 0, junta = taxaJunta(op), taxa = junta ? 0 : op.taxa || 0;
+    const vm = prog ? O.valorMilhaPadrao(prog) : 0, junta = taxaJunta(op), taxa = junta ? 0 : O.taxaDe(op);
     const valor = (milhas) => brl(Math.round(milhas * vm / 1e4) + (op.dinheiro || 0) + taxa);
     // companhia igual ao site: no site da própria companhia (Latam, TudoAzul) ela aparece; nos outros (Smiles...) é só o site
     const cia = [op.cia === op.site ? CIA_DO_SITE[op.site] : op.cia, op.voo].filter(Boolean).join(' · ');
     const linhas = ['', `${KVProp.nomeTrecho(o, op.trecho, true)}:`];
     if (cia) linhas.push(`(${cia})`);
     if (op.consolidadora) linhas.push(`- Consolidadora: ${op.consolidadora}`);
-    if (op.destaque && !junta) linhas.push(`- ${op.destaque}`);
+    if (op.destaque && !junta && !(O.taxaInclusa(op) && RE_JUNTA.test(op.destaque))) linhas.push(`- ${op.destaque}`);
     const depois = diasDepois(op.chega);
     linhas.push(`- ${dataLonga(op.data)}`, `- ${op.sai} - ${lugar(op.de || t.de)}`,
       `- ${op.chega.replace(/ \+\d$/, '')} - ${lugar(op.para || t.para)}${depois ? ` (chegando no dia ${somaDias(op.data, depois)})` : ''}`,
@@ -58,7 +58,8 @@
     return linhas;
   }
 
-  // total da viagem no site, embaixo da volta (ou do último trecho): taxas somadas e valor com as taxas, por pessoa.
+  // total da viagem no site, embaixo da volta (ou do último trecho): valor com as taxas, por pessoa.
+  // A linha da taxa total só sai quando ela é da viagem toda; se cada voo já mostra a sua, não repete.
   // Só quando dá pra saber com qual voo somar (uma opção em cada trecho anterior) e todas as taxas foram anotadas.
   function total(o, op, doSite, comValor) {
     const idx = O.roteiros(o).find((r) => r.includes(op.trecho));
@@ -66,13 +67,13 @@
     const antes = idx.slice(0, -1).map((ti) => doSite.filter((x) => x.trecho === ti));
     if (antes.some((l) => l.length !== 1)) return null;
     const voos = [...antes.flat(), op], junta = voos.find(taxaJunta);
-    if (voos.some((x) => x.milhas == null || (!junta && x.taxa == null))) return null;
-    const taxa = junta ? junta.taxa : voos.reduce((s, x) => s + x.taxa, 0);
+    if (voos.some((x) => x.milhas == null || (!junta && !O.taxaInclusa(x) && x.taxa == null))) return null;
+    const taxa = junta ? junta.taxa : voos.reduce((s, x) => s + O.taxaDe(x), 0);
     const vm = O.valorMilhaPadrao(O.site(op.site).programa);
     const soma = (milhas) => brl(voos.reduce((s, x) => s + Math.round(milhas(x) * vm / 1e4) + (x.dinheiro || 0), taxa));
     const semMala = soma((x) => x.milhas), comMala = soma((x) => x.milhas_mala || x.milhas);
     const linhas = [], viagem = KVProp.nomeTrecho(o, op.trecho) === 'Volta' ? ' ida e volta' : '';
-    if (taxa) linhas.push('', `Taxa total${viagem}: ${brl(taxa)}`);
+    if (junta) linhas.push('', `Taxa total${viagem}: ${brl(taxa)}`);
     if (comValor && vm) linhas.push('', `Valor total${viagem} com taxa: ${semMala}${comMala !== semMala ? ` ou ${comMala} com mala` : ''}`);
     return { linhas, junta };
   }

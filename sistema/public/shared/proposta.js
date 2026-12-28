@@ -76,7 +76,7 @@
     opsDaCombo(o, c).forEach((x) => { const p = progDe(x); if (!p) return; const g = m.get(p) || { programa: p, milhas: 0 }; g.milhas += x.milhas * pag; m.set(p, g); });
     return [...m.values()].map((g) => ({ ...g, valor: valorMilha(c, g.programa), padrao: O.valorMilhaPadrao(g.programa), reais: Math.round(g.milhas * valorMilha(c, g.programa) / 1e4) }));
   }
-  const taxas = (o, c) => opsDaCombo(o, c).reduce((s, x) => s + (x.taxa || 0) * O.pagantes(o), 0);
+  const taxas = (o, c) => opsDaCombo(o, c).reduce((s, x) => s + O.taxaDe(x) * O.pagantes(o), 0);
   const dinheiro = (o, c) => opsDaCombo(o, c).reduce((s, x) => s + (O.site(x.site).forma === 'dinheiro' ? O.custo(x, o) : (x.dinheiro || 0) * O.pagantes(o)), 0);
   const milhasCombo = (o, c) => porPrograma(o, c).reduce((s, g) => s + g.milhas, 0);
   const precoCalc = (o, c) => porPrograma(o, c).reduce((s, g) => s + g.reais, 0) + taxas(o, c) + dinheiro(o, c);

@@ -78,7 +78,7 @@ async function conferir(db, o, d, semIda = false) {
   const podeDin = COM_DINHEIRO.includes(d.site);
   if (!podeDin || 'misturas' in d) { extra.dinheiro = null; extra.misturas = null; }
   if (podeDin && d.misturas != null) {
-    const melhor = melhorMistura(d.misturas, await valorMilhaDoSite(db)), i = d.escolha ?? melhor;
+    const melhor = melhorMistura(d.misturas, await valorMilhaDoSite(db), (d.site === 'TudoAzul' && taxa) || 0), i = d.escolha ?? melhor;
     if (!inteiro(i, 0, d.misturas.length - 1)) throw new Recusa('Escolha um dos jeitos da lista');
     milhas = d.misturas[i][0]; extra.dinheiro = d.misturas[i][1] || null; extra.misturas = JSON.stringify(d.misturas);
   }

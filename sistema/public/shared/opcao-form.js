@@ -96,7 +96,7 @@
       ${s === 'Consolidadora' && idas.length ? campo('f-inclusa', 'O valor desta volta', `<select id="f-inclusa" data-f="inclusaEm" data-combo="nao"><option value="">Tem valor próprio</option>${idas.map((x) => `<option value="${x.id}" ${String(r.inclusaEm || '') === String(x.id) ? 'selected' : ''}>Já está no valor da ida: ${esc(idaTxt(x))}</option>`).join('')}</select>`) : ''}
       ${din && s === 'Consolidadora' && r.inclusaEm && idas.some((x) => String(x.id) === String(r.inclusaEm)) ? '<p class="ajuda">A volta vai junto com essa ida na proposta, sem valor separado.</p>'
         : din ? campo('f-preco', s === 'Consolidadora' ? 'Valor total, com taxas' : 'Preço em dinheiro', entrada('preco', 'inputmode="decimal" placeholder="R$"', r.preco))
-        : COM_DINHEIRO.includes(s) ? `<div class="cmp" data-pag="${o ? O.pagantes(o) : 1}">${cmpHtml(r)}</div>
+        : COM_DINHEIRO.includes(s) ? `<div class="cmp" data-site="${s}" data-pag="${o ? O.pagantes(o) : 1}">${cmpHtml({ ...r, site: s })}</div>
         ${campo('f-mmala', 'Milhas com mala despachada', entrada('milhasMala', 'inputmode="numeric" placeholder="Se o site cobra a mala à parte"', r.milhasMala))}`
         : `<div class="duas">${campo('f-milhas', 'Milhas', entrada('milhas', 'inputmode="numeric" placeholder="45.000"', r.milhas))}${campo('f-taxa', 'Taxa <span class="opc">pode pôr depois</span>', entrada('taxa', 'inputmode="decimal" placeholder="R$"', r.taxa))}</div>
         ${campo('f-mmala', 'Milhas com mala despachada', entrada('milhasMala', 'inputmode="numeric" placeholder="Se o site cobra a mala à parte"', r.milhasMala))}`}
@@ -193,14 +193,16 @@
   // ---------- TudoAzul e Interline: lista de pontos + dinheiro (escolhida pelo usuário em 2026-12-25) ----------
   // Campos: milhas (só pontos), mix0.p / mix0.r (pontos / dinheiro de cada mistura), mixN (quantas linhas) e mixSel ('' = o que compensa; '0' = só pontos; '1'… = a mistura).
   // A lista cuida dos próprios botões aqui e avisa a tela com um 'input', então serve igual na tela de pesquisa e na barra.
+  // site: na Azul a taxa entra na conta de só pontos (no dinheiro já vem inclusa); na Interline é igual em todos e fica fora
   function lerMix(v) {
+    const azul = v.site === 'TudoAzul';
     const cheio = lerNum(v.milhas), linhas = Array.from({ length: Math.max(1, Math.min(5, +v.mixN || 1)) }, (_, k) => {
       const tp = String(v[`mix${k}.p`] || '').trim(), tr = String(v[`mix${k}.r`] || '').trim(), p = lerNum(tp), r = O.lerReais(tr);
       return { k, tp, tr, p, r, vazia: !tp && !tr, demais: !!(cheio && p && p >= cheio), ok: !!(cheio && p && r && p < cheio) }; });
     const boas = linhas.filter((l) => l.ok), sel = v.mixSel === '' || v.mixSel == null ? null : +v.mixSel;
     // escolha = posição na lista que vai pro servidor (linha vazia não conta)
     const pos = sel === 0 ? 0 : sel == null ? null : boas.findIndex((l) => l.k === sel - 1) + 1 || null;
-    return { cheio, linhas, boas, escolha: pos, lista: cheio && boas.length ? [[Math.round(cheio), 0], ...boas.map((l) => [Math.round(l.p), l.r])] : null };
+    return { cheio, linhas, boas, taxa: (azul && O.lerReais(v.taxa)) || 0, semTaxa: azul && !String(v.taxa || '').trim(), escolha: pos, lista: cheio && boas.length ? [[Math.round(cheio), 0], ...boas.map((l) => [Math.round(l.p), l.r])] : null };
   }
   const misturasDe = (mix) => ({ misturas: mix ? mix.lista : null, escolha: mix && mix.lista ? mix.escolha : null });
   function mixDeOpcao(op) {
@@ -222,18 +224,18 @@
           ${linhas.length > 1 ? `<button type="button" class="cmp-x" data-cmp-tira="${l.k}" aria-label="Tirar a mistura ${l.k + 1}"><i data-lucide="x"></i></button>` : '<span></span>'}</div>`).join('')}</div>
       ${linhas.length < 5 ? '<button type="button" class="cmp-mais" data-cmp-poe><i data-lucide="plus"></i>Outra mistura de pontos + dinheiro</button>' : ''}
       <div class="cmp-resp" role="status"></div>
-      ${campo('f-taxa', 'Taxa <span class="opc">igual em todos, pode pôr depois</span>', entrada('taxa', 'inputmode="decimal" placeholder="R$"', r.taxa))}`;
+      ${campo('f-taxa', `Taxa <span class="opc">${r.site === 'TudoAzul' ? 'de só pontos; no dinheiro já vem inclusa' : 'igual em todos, pode pôr depois'}</span>`, entrada('taxa', 'inputmode="decimal" placeholder="R$"', r.taxa))}`;
   }
 
   // quem não recebe o valor da milha pergunta ao servidor só qual compensa; a resposta fica guardada pela lista
   const respostas = new Map(); let perguntaTimer = null;
-  function melhorDe(lista) {
+  function melhorDe(lista, taxa) {
     const vm = O.valorMilhaPadrao('azul');
-    if (vm) { const c = lista.map(([p, r]) => Math.round(p * vm / 1e4) + r); return { custos: c, melhor: c.reduce((b, x, i) => (x < c[b] ? i : b), 0) }; }
-    const k = lista.join('|');
+    if (vm) { const c = lista.map(([p, r]) => Math.round(p * vm / 1e4) + (r || taxa)); return { custos: c, melhor: c.reduce((b, x, i) => (x < c[b] ? i : b), 0) }; }
+    const k = `${lista.join('|')}|${taxa}`;
     if (respostas.has(k)) return { melhor: respostas.get(k) };
     clearTimeout(perguntaTimer);
-    perguntaTimer = setTimeout(() => KVApi.comparar(lista).then((r) => r.melhor, () => 'erro').then((m) => {
+    perguntaTimer = setTimeout(() => KVApi.comparar(lista, taxa).then((r) => r.melhor, () => 'erro').then((m) => {
       respostas.set(k, m); atualizarCmps(); if (m === 'erro') respostas.delete(k); // na próxima mudança tenta de novo
     }), 350);
     return { esperando: true };
@@ -254,16 +256,18 @@
   }
   // só o que depende da conta; os campos ficam quietos pra não perder o cursor
   function atualizarCmp(el) {
-    const mix = lerMix(ler(el)), m = mix.lista ? melhorDe(mix.lista) : {}, pronto = mix.lista && Number.isInteger(m.melhor);
+    const mix = lerMix({ ...ler(el), site: el.dataset.site }), m = mix.lista ? melhorDe(mix.lista, mix.taxa) : {}, pronto = mix.lista && Number.isInteger(m.melhor);
     const e = mix.escolha ?? (pronto ? m.melhor : mix.lista ? null : 0);
     el.querySelectorAll('[data-cmp-l]').forEach((linha) => {
       const n = +linha.dataset.cmpL, pos = n ? mix.boas.findIndex((l) => l.k === n - 1) + 1 : 0, ok = n ? pos > 0 : !!mix.cheio;
       const on = ok && e === pos, r = linha.querySelector('[role="radio"]');
       linha.classList.toggle('sel', on); r.setAttribute('aria-checked', on); r.setAttribute('aria-disabled', !ok);
-      const vm = O.valorMilhaPadrao('azul'), custo = ok && vm ? (m.custos ? m.custos[pos] : Math.round(mix.cheio * vm / 1e4)) : null;
+      const vm = O.valorMilhaPadrao('azul'), custo = ok && vm ? (m.custos ? m.custos[pos] : Math.round(mix.cheio * vm / 1e4) + mix.taxa) : null;
       linha.querySelector('[data-cmp-c]').innerHTML = `${custo != null ? O.fmt.brl(custo) : ''}${pronto && ok && pos === m.melhor ? '<small>compensa</small>' : ''}`;
     });
-    const [cls, ic, t, s] = respostaCmp(mix, m, +el.dataset.pag), caixa = el.querySelector('.cmp-resp');
+    const [cls, ic, t, s0] = respostaCmp(mix, m, +el.dataset.pag), caixa = el.querySelector('.cmp-resp');
+    // sem a taxa, só pontos parece mais barato do que é
+    const s = pronto && mix.semTaxa ? `${s0} Falta a taxa de só pontos: a conta pode mudar.` : s0;
     caixa.className = `cmp-resp ${cls}`; caixa.innerHTML = `<i data-lucide="${ic}"></i><span><b>${t}</b>${s ? `<small>${s}</small>` : ''}</span>`;
     if (window.lucide) lucide.createIcons();
   }
@@ -277,7 +281,7 @@
   }, true); // antes das telas, que leem o formulário neste mesmo evento
   document.addEventListener('click', (e) => {
     const b = e.target.closest && e.target.closest('[data-cmp-sel], [data-cmp-poe], [data-cmp-tira]'); if (!b) return;
-    const cmp = b.closest('.cmp'), v = ler(cmp), sel = cmp.querySelector('[data-f="mixSel"]');
+    const cmp = b.closest('.cmp'), v = { ...ler(cmp), site: cmp.dataset.site }, sel = cmp.querySelector('[data-f="mixSel"]');
     if (b.dataset.cmpSel != null) { if (b.getAttribute('aria-disabled') !== 'true') { sel.value = b.dataset.cmpSel; mudou(sel); } return; }
     let n = +v.mixN;
     if (b.dataset.cmpPoe != null) { v[`mix${n}.p`] = ''; v[`mix${n}.r`] = ''; n++; }

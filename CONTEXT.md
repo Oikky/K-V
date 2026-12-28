@@ -150,10 +150,10 @@ A **consolidadora** vende a passagem em reais: é um voo de verdade do trecho, q
 Taxa de embarque. É paga em dinheiro mesmo quando a passagem sai em pontos.
 
 **Pontos + dinheiro**:
-Na TudoAzul e na Interline, o mesmo voo pode sair só em pontos ou com menos pontos e uma parte em dinheiro (fora a taxa). Ao lançar o voo, a pessoa escreve os jeitos que o site oferece numa lista (até 5 misturas) e o sistema marca o que compensa: pontos × valor da milha + dinheiro. Dá pra escolher outro. Quem pesquisa e não recebe o valor da milha vê só qual compensa. (Decidido em 2026-12-25.)
+Na TudoAzul e na Interline, o mesmo voo pode sair só em pontos ou com menos pontos e uma parte em dinheiro (na TudoAzul o dinheiro já vem com a taxa; na Interline a taxa é à parte). Ao lançar o voo, a pessoa escreve os jeitos que o site oferece numa lista (até 5 misturas) e o sistema marca o que compensa: pontos × valor da milha + dinheiro (na TudoAzul, só pontos soma a taxa). Dá pra escolher outro. Quem pesquisa e não recebe o valor da milha vê só qual compensa. (Decidido em 2026-12-25; a taxa inclusa na TudoAzul, em 2026-12-28.)
 
 **Custo em pontos**:
-Milhas × valor da milha + taxa. É quanto a opção custa pra K&V quando sai em pontos.
+Milhas × valor da milha + taxa (em pontos + dinheiro, soma o dinheiro; na TudoAzul, sem a taxa). É quanto a opção custa pra K&V quando sai em pontos.
 
 **Preço em dinheiro**:
 Quanto a passagem custa comprada direto, sem pontos (achado no Skyscanner ou no site da companhia). Serve de teto: é o que o cliente pagaria sozinho.

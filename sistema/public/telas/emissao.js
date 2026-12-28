@@ -16,8 +16,8 @@ KVTelas['emissao'] = function () {
   const emPontos = (ti) => O.site(opDo(ti).site).forma === 'pontos';
   const emissao = (ti) => o.emissoes.find((e) => e.trecho === ti);
   const escolha = (ti) => (escolhas[ti] = escolhas[ti] || { contaId: null, localizador: '', obs: '', sugerida: false, cartao: undefined, pago: null });
-  // o que vai pro cartão da K&V: a taxa e a parte em dinheiro (em pontos) ou a passagem inteira (em dinheiro), pra todos os pagantes
-  const valorCartao = (ti) => { const x = opDo(ti), pag = O.pagantes(o); return emPontos(ti) ? ((x.dinheiro || 0) + (x.taxa || 0)) * pag : O.custo(x, o); };
+  // o que vai pro cartão da K&V: a taxa e a parte em dinheiro (em pontos; na Azul o dinheiro já tem a taxa) ou a passagem inteira (em dinheiro), pra todos os pagantes
+  const valorCartao = (ti) => { const x = opDo(ti), pag = O.pagantes(o); return emPontos(ti) ? ((x.dinheiro || 0) + O.taxaDe(x)) * pag : O.custo(x, o); };
   const reais = (c) => (c ? (c / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '');
   const nomeCartao = (id) => { const c = KV.cartao(id); return c ? `${c.nome}${c.final ? ` · ${c.final}` : ''}` : 'outro cartão'; };
   const contaDe = (cid) => contas.find((c) => c.id === cid);
@@ -77,7 +77,7 @@ KVTelas['emissao'] = function () {
     const x = opDo(ti), t = o.trechos[ti], e = emissao(ti), es = escolha(ti), pts = emPontos(ti), pag = O.pagantes(o);
     const cab = `<div class="cab"><span class="pq">${P.nomeTrecho(o, ti)} · ${P.diaSem(x.data)} ${O.dataCurta(x.data)} · ${t.de} → ${t.para} · <span class="sitio" data-s="${esc(x.site)}">${esc(x.site)}</span></span>
       <span class="hora">${hora(x)}</span><span class="pq">${[x.voo, x.escalas ? `${x.escalas} escala${x.escalas > 1 ? 's' : ''}` : 'direto', x.bagagem && 'com mala'].filter(Boolean).map(esc).join(' · ')}</span></div>`;
-    const gasto = pts ? `<div class="gasto"><b>${fmt.pts(x.milhas * pag)} pts</b><span>${x.dinheiro ? `+ ${fmt.brl(x.dinheiro * pag)} em dinheiro ` : ''}+ ${x.taxa == null ? 'taxa a ver' : `${fmt.brl(x.taxa * pag)} de taxa`} · ${pag} ${pag > 1 ? 'pagantes' : 'pagante'}</span></div>`
+    const gasto = pts ? `<div class="gasto"><b>${fmt.pts(x.milhas * pag)} pts</b><span>${x.dinheiro ? `+ ${fmt.brl(x.dinheiro * pag)} em dinheiro ` : ''}${O.taxaInclusa(x) ? '(com a taxa)' : x.taxa == null ? '+ taxa a ver' : `+ ${fmt.brl(x.taxa * pag)} de taxa`} · ${pag} ${pag > 1 ? 'pagantes' : 'pagante'}</span></div>`
       : x.inclusa_em ? '<div class="gasto"><b>Incluída na ida</b><span>a consolidadora cobrou a ida e volta juntas</span></div>'
       : `<div class="gasto"><b>${fmt.brl(O.custo(x, o))}</b><span>em dinheiro · ${pag} ${pag > 1 ? 'pagantes' : 'pagante'}</span></div>`;
     if (e) {
@@ -86,7 +86,7 @@ KVTelas['emissao'] = function () {
       const situ = e.cancelada ? `<span class="etiqueta danger"><i data-lucide="x"></i>Cancelada</span>` : '<span class="etiqueta ok"><i data-lucide="check"></i>Emitido</span>';
       return `<article class="cartao-ref voo feito ${e.cancelada ? 'cancelada' : ''}">${canto}${cab}${gasto}
         <div class="feito-linha">${situ}<span class="locz">${esc(e.localizador)}</span>
-          ${e.cartao_id ? `<span class="pq" style="flex-basis:100%">${e.conta_id ? 'Taxa' : 'Passagem'} no cartão ${esc(nomeCartao(e.cartao_id))}: ${fmt.brl(e.pago)}</span>` : ''}
+          ${e.cartao_id ? `<span class="pq" style="flex-basis:100%">${!e.conta_id ? 'Passagem' : O.taxaInclusa(x) ? 'Dinheiro' : x.dinheiro ? 'Taxa e dinheiro' : 'Taxa'} no cartão ${esc(nomeCartao(e.cartao_id))}: ${fmt.brl(e.pago)}</span>` : ''}
           <span class="pq" style="flex-basis:100%">${e.conta_id ? `Saiu da conta de ${esc(c ? c.titular : 'outra pessoa')}${c ? ` (${esc(c.programa)})` : ''}` : 'Comprado em dinheiro'}</span>
           ${e.cancelada ? `<span class="pq" style="flex-basis:100%">${e.devolvido ? `Devolvido ao cliente: ${fmt.brl(e.devolvido)}` : 'Nada devolvido ao cliente'}${e.cancelada_obs ? ` · ${esc(e.cancelada_obs)}` : ''}</span>` : ''}
           ${e.obs ? `<span class="obs-voo">${esc(e.obs)}</span>` : ''}</div></article>`;
@@ -99,7 +99,7 @@ KVTelas['emissao'] = function () {
           <span class="saldo">${fmt.pts(info.conta.saldo)} → sobram ${fmt.pts(Math.max(0, info.sobra))} pts</span><i data-lucide="chevron-right" class="ir"></i></button><div class="chips">${chipsConta(info)}</div>`
         : `<button class="conta-bt" data-conta="${ti}"><span class="rot">Sai da conta</span><b>${contasPara(ti).length ? 'Escolher a conta' : `Nenhuma conta ${esc(P.progNome(O.site(x.site).programa))} cadastrada`}</b><i data-lucide="chevron-right" class="ir"></i></button>`;
     }
-    const pagoCom = KV.cartoes().length ? `<div class="pago-com"><div class="campo"><label for="cartao-${ti}">${pts ? (opDo(ti).dinheiro ? 'Taxa e dinheiro pagos com' : 'Taxa paga com') : 'Passagem paga com'}</label><select id="cartao-${ti}" data-cartao="${ti}" data-combo="nao">${KV.opcoesCartao(es.cartao)}</select></div>
+    const pagoCom = KV.cartoes().length ? `<div class="pago-com"><div class="campo"><label for="cartao-${ti}">${pts ? (O.taxaInclusa(x) ? 'Dinheiro pago com' : x.dinheiro ? 'Taxa e dinheiro pagos com' : 'Taxa paga com') : 'Passagem paga com'}</label><select id="cartao-${ti}" data-cartao="${ti}" data-combo="nao">${KV.opcoesCartao(es.cartao)}</select></div>
       <div class="campo"><label for="pago-${ti}">Valor no cartão</label><div class="caixa"><span>R$</span><input id="pago-${ti}" data-pago="${ti}" inputmode="decimal" autocomplete="off" value="${reais(es.pago ?? valorCartao(ti))}"></div></div></div>` : '';
     return `<article class="cartao-ref voo">${cab}${gasto}${conta}${pagoCom}
       <div class="campo"><label for="obs-${ti}">Observação (opcional)</label><input id="obs-${ti}" data-obs="${ti}" maxlength="2000" autocomplete="off" placeholder="ex.: assento marcado, pago com o cartão X" value="${esc(es.obs)}"></div>
