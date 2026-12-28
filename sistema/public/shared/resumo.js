@@ -58,6 +58,25 @@
     return linhas;
   }
 
+  // total da viagem no site, embaixo da volta (ou do último trecho): taxas somadas e valor com as taxas, por pessoa.
+  // Só quando dá pra saber com qual voo somar (uma opção em cada trecho anterior) e todas as taxas foram anotadas.
+  function total(o, op, doSite, comValor) {
+    const idx = O.roteiros(o).find((r) => r.includes(op.trecho));
+    if (idx.length < 2 || op.trecho !== idx[idx.length - 1]) return null;
+    const antes = idx.slice(0, -1).map((ti) => doSite.filter((x) => x.trecho === ti));
+    if (antes.some((l) => l.length !== 1)) return null;
+    const voos = [...antes.flat(), op], junta = voos.find(taxaJunta);
+    if (voos.some((x) => x.milhas == null || (!junta && x.taxa == null))) return null;
+    const taxa = junta ? junta.taxa : voos.reduce((s, x) => s + x.taxa, 0);
+    const vm = O.valorMilhaPadrao(O.site(op.site).programa);
+    const soma = (milhas) => brl(voos.reduce((s, x) => s + Math.round(milhas(x) * vm / 1e4) + (x.dinheiro || 0), taxa));
+    const semMala = soma((x) => x.milhas), comMala = soma((x) => x.milhas_mala || x.milhas);
+    const linhas = [], viagem = KVProp.nomeTrecho(o, op.trecho) === 'Volta' ? ' ida e volta' : '';
+    if (taxa) linhas.push('', `Taxa total${viagem}: ${brl(taxa)}`);
+    if (comValor && vm) linhas.push('', `Valor total${viagem} com taxa: ${semMala}${comMala !== semMala ? ` ou ${comMala} com mala` : ''}`);
+    return { linhas, junta };
+  }
+
   // Skyscanner: a mais barata de cada trecho, somada; sem opção lançada, o que foi anotado à mão no documento antigo
   // com roteiros, a soma é de cada roteiro (não dá pra somar Lisboa com Porto)
   function skyscanner(o) {
@@ -89,9 +108,15 @@
     const sites = [...new Set(pontos.map((x) => x.site))];
     sites.forEach((s) => {
       linhas.push('', `*${nomeSite(s)}*`);
-      pontos.filter((x) => x.site === s).sort((a, b) => a.trecho - b.trecho || a.data.localeCompare(b.data) || a.sai.localeCompare(b.sai))
-        .forEach((op) => linhas.push(...opcao(o, op, comValor)));
-      pontos.filter((x) => x.site === s && taxaJunta(x)).forEach((x) => linhas.push('', `Taxa total ida e volta: ${brl(x.taxa)}`));
+      const doSite = pontos.filter((x) => x.site === s), somadas = new Set();
+      doSite.sort((a, b) => a.trecho - b.trecho || a.data.localeCompare(b.data) || a.sai.localeCompare(b.sai))
+        .forEach((op) => {
+          linhas.push(...opcao(o, op, comValor));
+          const t = total(o, op, doSite, comValor);
+          if (t) { linhas.push(...t.linhas); somadas.add(t.junta); }
+        });
+      // taxa da viagem toda que não entrou em nenhum total: sai sozinha no fim do site
+      doSite.filter((x) => taxaJunta(x) && !somadas.has(x)).forEach((x) => linhas.push('', `Taxa total ida e volta: ${brl(x.taxa)}`));
       linhas.push('', DIVISA);
     });
     const sky = skyscanner(o);
